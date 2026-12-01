@@ -69,7 +69,7 @@ drf-spectacular-sidecar==2026.10.1
     # via -r requirements.in
 et-xmlfile==2.0.0
     # via openpyxl
-gunicorn==26.2.0
+gunicorn==27.0.1
     # via -r requirements.in
 h11==0.16.0
     # via httpcore2
