@@ -157,7 +157,7 @@ describe("unpublished documents (Website Build Pack, 25 Oct 2026)", () => {
   });
 
   it("previews hold the drafts, unindexed, and production lists none of them", async () => {
-    const preview = createRepoContentSource({ now: NOW, includeUnpublished: true });
+    const preview = createRepoContentSource({ includeUnpublished: true });
     const production = source();
     for (const kind of ["offer", "caseStudy"] as const) {
       const drafts = repoPreviewContent.documents[kind].filter(

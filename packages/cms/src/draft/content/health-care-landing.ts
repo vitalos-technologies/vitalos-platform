@@ -28,8 +28,8 @@ const partnerCta: CtaView = {
 export const healthCareLanding: IndustryLandingView = {
   publishStatus: "published",
   seo: seo(
-    "Health & Care: consulting for clinics and NHS teams",
-    "We help private clinics, GP practices and NHS teams cut admin, connect their systems and get NHS-ready. Fixed-scope engagements that end with something working.",
+    "Health & Care consulting for clinics and NHS teams",
+    "We help private clinics, GP practices and NHS teams cut admin, connect their systems and get NHS-ready. Fixed-scope work that ends with something working.",
   ),
   eyebrow: "Health & Care",
   heading: "Give care teams their time back.",
@@ -292,7 +292,7 @@ export const healthCareLanding: IndustryLandingView = {
     ],
     link: {
       label: "Read our briefing on the MHRA's July 2026 guidance",
-      href: routes.insight("mhra-ai-scribe-guidance-clinic-admin"),
+      href: "/insights/mhra-ai-scribe-guidance-clinic-admin",
       intent: "read",
       insightSlug: "mhra-ai-scribe-guidance-clinic-admin",
     },

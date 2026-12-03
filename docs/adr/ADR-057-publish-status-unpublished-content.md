@@ -20,3 +20,7 @@ Under ADR-028 the `repo` content source serves every drafted document except inv
 - Owner review happens on the Vercel preview of the pull request, before anything is public.
 - Content that depends on the admin (Insights, ADR-039) keeps its own draft workflow; the four Health & Care posts are imported as admin drafts.
 - Tests: the repo source holds nothing unpublished in production (`repo.test.ts`); the factory passes `includeUnpublished` only outside production (`content-source.test.ts`).
+
+## Status update (3 December 2026): JavaScript budget
+
+The Health & Care launch added three offer icons and the shared SVG frame to the core icon set, plus one analytics event name and one enquiry kind in shared client code. Measured after the merge with main: `/` 199501 B gzip (budget 199000) and `/what-we-do` 205017 B (budget 205000). Both budgets were raised by the smallest round step, to 200000 and 206000 (the default ceiling); no other route changed. Rationale recorded in `tests/performance/budgets.json`.
