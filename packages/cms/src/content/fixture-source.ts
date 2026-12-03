@@ -8,7 +8,7 @@
  */
 import { evaluateGates, gateForKind, isSitemapEligible } from "./gates";
 import type { PublicationGates } from "./gates";
-import { isJobOpenOn, isJobSitemapEligible, labTypeSitemapEntries } from "./sitemap-rules";
+import { labTypeSitemapEntries } from "./sitemap-rules";
 import { clean, paramsFromSummaries } from "./helpers";
 import type { ContentSource, GetDocumentArgs, ReadOpts, SlugFor } from "./source";
 import { hrefForDocument } from "../routes";
@@ -17,8 +17,6 @@ import type {
   CaseStudySummary,
   DocKind,
   HomePageView,
-  JobSummary,
-  JobView,
   OfferSummary,
   PersonSummary,
   RoutePageViewFor,
@@ -42,8 +40,6 @@ export interface FixtureSet {
 }
 
 export interface FixtureContentSourceOptions {
-  /** Clock for job validity. Defaults to the real time. */
-  now?: () => Date;
   /**
    * Count case studies flagged `placeholder` towards the Work gate even though their evidence is
    * not verified. Only the draft content source sets this (ADR-025); the fixtures, the sparse set
@@ -86,15 +82,6 @@ export function summaryOf<K extends DocKind>(kind: K, view: ViewFor<K>): Summary
         clientLabel: study.clientDisplay === "named" ? study.clientName : study.sector,
       }) as SummaryFor<K>;
     }
-    case "insight": {
-      const insight = v as ViewFor<"insight">;
-      return {
-        ...base(insight),
-        format: insight.format,
-        publishedAt: insight.publishedAt,
-        authors: insight.authors,
-      } as SummaryFor<K>;
-    }
     case "person": {
       const person = v as ViewFor<"person">;
       return clean<PersonSummary>({
@@ -120,14 +107,6 @@ export function summaryOf<K extends DocKind>(kind: K, view: ViewFor<K>): Summary
         summary: trust.summary,
       }) as SummaryFor<K>;
     }
-    case "job": {
-      const job = v as ViewFor<"job">;
-      return clean<JobSummary>({
-        ...base(job),
-        location: job.location,
-        employmentType: job.employmentType,
-      }) as SummaryFor<K>;
-    }
     case "legalPage": {
       const legal = v as ViewFor<"legalPage">;
       return { id: legal.id, slug: legal.slug, title: legal.title } as SummaryFor<K>;
@@ -143,44 +122,32 @@ const kinds: readonly DocKind[] = [
   "offer",
   "industry",
   "caseStudy",
-  "insight",
   "person",
   "labAsset",
   "trustItem",
-  "job",
   "legalPage",
 ];
-
-const jobIsOpen = (job: JobView, today: string): boolean => isJobOpenOn(job, today);
 
 export function createFixtureSource(
   set: FixtureSet,
   options: FixtureContentSourceOptions = {},
 ): ContentSource {
-  const now = options.now ?? (() => new Date());
-  const today = () => now().toISOString().slice(0, 10);
-
   const views = <K extends DocKind>(kind: K): readonly ViewFor<K>[] => set.documents[kind];
 
   const gates = (): PublicationGates => {
-    const t = today();
     return evaluateGates({
       work: views("caseStudy").filter(
         (study) =>
           study.evidence.status === "verified" ||
           (options.countPlaceholderCaseStudies === true && study.placeholder === true),
       ).length,
-      insights: views("insight").filter((insight) => insight.authors.length > 0).length,
       labs: views("labAsset").length,
       industries: views("industry").length,
-      careers: views("job").filter((job) => jobIsOpen(job, t)).length,
     });
   };
 
   const summaries = <K extends DocKind>(kind: K): SummaryFor<K>[] => {
-    const t = today();
-    const list = kind === "job" ? views("job").filter((job) => jobIsOpen(job, t)) : views(kind);
-    return list.map((view) => summaryOf(kind, view as ViewFor<K>));
+    return views(kind).map((view) => summaryOf(kind, view));
   };
 
   const source: ContentSource = {
@@ -220,7 +187,6 @@ export function createFixtureSource(
       return Promise.resolve(summaries(kind));
     },
     listParams(kind: DocKind): Promise<Record<string, string>[]> {
-      // Closed roles keep their page, so params cover every job, open or closed.
       const all = views(kind).map((view) => summaryOf(kind, view));
       return Promise.resolve(
         paramsFromSummaries(kind, all as unknown as Record<string, unknown>[]),
@@ -228,7 +194,6 @@ export function createFixtureSource(
     },
     getSitemapEntries(): Promise<SitemapEntry[]> {
       const open = gates();
-      const t = today();
       const entries: SitemapEntry[] = [];
       const labAssets: { labType: string; updatedAt: string | undefined }[] = [];
       for (const kind of kinds) {
@@ -243,7 +208,6 @@ export function createFixtureSource(
           ) {
             continue;
           }
-          if (kind === "job" && !isJobSitemapEligible(doc as ViewFor<"job">, t)) continue;
           const ref = documentRef(kind, doc);
           if (ref.kind === "labAsset") {
             labAssets.push({

@@ -27,7 +27,6 @@ describe("hrefForDocument", () => {
       "/industries/health-care",
     );
     expect(hrefForDocument({ kind: "caseStudy", slug: "example" })).toBe("/work/example");
-    expect(hrefForDocument({ kind: "insight", slug: "example" })).toBe("/insights/example");
     expect(hrefForDocument({ kind: "person", slug: "example-person" })).toBe(
       "/people/example-person",
     );
@@ -35,12 +34,11 @@ describe("hrefForDocument", () => {
       hrefForDocument({ kind: "labAsset", labType: "reference-architectures", slug: "x" }),
     ).toBe("/labs/reference-architectures/x");
     expect(hrefForDocument({ kind: "trustItem", slug: "security" })).toBe("/trust/security");
-    expect(hrefForDocument({ kind: "job", slug: "example-role" })).toBe("/careers/example-role");
     expect(hrefForDocument({ kind: "legalPage", slug: "privacy" })).toBe("/legal/privacy");
   });
 
   it("encodes unsafe slug characters instead of breaking out of the path", () => {
-    expect(hrefForDocument({ kind: "insight", slug: "../x?y#z" })).toBe("/insights/..%2Fx%3Fy%23z");
+    expect(hrefForDocument({ kind: "caseStudy", slug: "../x?y#z" })).toBe("/work/..%2Fx%3Fy%23z");
   });
 });
 

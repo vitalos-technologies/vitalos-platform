@@ -308,11 +308,9 @@ describe("buildSitemap", () => {
   const entries: SitemapEntry[] = [
     { path: "/what-we-do/consulting", kind: "practice", lastModified: "2026-02-01T00:00:00Z" },
     { path: "/work/example", kind: "caseStudy" },
-    { path: "/insights/example", kind: "insight" },
     { path: "/labs/research/example", kind: "labAsset" },
     { path: "/labs/research", kind: "route", lastModified: "2026-03-01" },
     { path: "/industries/example", kind: "industry" },
-    { path: "/careers/example", kind: "job" },
     { path: "/people/example", kind: "person" },
     { path: "/trust/security", kind: "trustItem" },
     { path: "/legal/privacy", kind: "legalPage" },

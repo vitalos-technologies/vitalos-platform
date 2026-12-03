@@ -16,9 +16,8 @@ import { createDraftContentSource, draftContent, DRAFT_LEGAL_MARK, DRAFT_STATUS 
 import { omittedTrustTopics } from "./content/trust";
 import { singletonProvenanceKeys } from "./provenance";
 
-const NOW = () => new Date("2026-10-10T12:00:00Z");
 const { set, provenance } = draftContent;
-const draftSource = () => createDraftContentSource({ now: NOW });
+const draftSource = () => createDraftContentSource();
 describeContentSourceContract("Draft content", draftSource, {
   countsPlaceholderCaseStudies: true,
 });
@@ -29,27 +28,27 @@ const allDocuments = (): { kind: DocKind; doc: ViewFor<DocKind> }[] =>
   );
 
 describe("publication gates in the draft source", () => {
-  it("opens every gate: the placeholder content opens Work, Insights and Careers", async () => {
+  it("opens every gate: the placeholder content opens Work", async () => {
     const gates = await draftSource().getPublicationGates();
     expect(gates.open).toEqual({
       work: true,
-      insights: true,
+      insights: false,
       labs: true,
       industries: true,
-      careers: true,
+      careers: false,
     });
-    expect(gates.counts).toMatchObject({ work: 2, insights: 6, careers: 1 });
+    expect(gates.counts).toMatchObject({ work: 2, insights: 0, careers: 0 });
   });
 
   it("opens Work only through the draft source: other sources ignore placeholder status", async () => {
     // The same set served without the draft-only option (as fixtures or sparse would be).
-    const plain = await createFixtureSource(set, { now: NOW }).getPublicationGates();
+    const plain = await createFixtureSource(set).getPublicationGates();
     expect(plain.open.work).toBe(false);
     expect(plain.counts.work).toBe(0);
   });
 
-  it("drafts only placeholder case studies, insights, people and roles", () => {
-    for (const kind of ["caseStudy", "insight", "person", "job"] as const) {
+  it("drafts only placeholder case studies and people", () => {
+    for (const kind of ["caseStudy", "person"] as const) {
       const list = set.documents[kind] as readonly { placeholder?: true }[];
       expect(list.length, kind).toBeGreaterThan(0);
       expect(
@@ -58,12 +57,9 @@ describe("publication gates in the draft source", () => {
       ).toBe(true);
     }
     expect(set.documents.person).toHaveLength(3);
-    expect(set.documents.insight).toHaveLength(6);
     expect(set.documents.caseStudy).toHaveLength(2);
-    expect(set.documents.job).toHaveLength(1);
     // The home page stays free of placeholder content.
     expect(set.home?.selectedWork).toEqual([]);
-    expect(set.home?.insights).toEqual([]);
     expect(set.home?.proof).toEqual([]);
   });
 
@@ -73,7 +69,7 @@ describe("publication gates in the draft source", () => {
     expect(kinds.has("legalPage")).toBe(false);
     expect(kinds.has("practice")).toBe(true);
     expect(kinds.has("labAsset")).toBe(true);
-    for (const kind of ["caseStudy", "insight", "person", "job"]) {
+    for (const kind of ["caseStudy", "person"]) {
       expect(kinds.has(kind as never), kind).toBe(false);
     }
   });
@@ -83,18 +79,18 @@ describe("placeholder content guardrails", () => {
   const placeholders = (): { kind: DocKind; doc: ViewFor<DocKind> }[] =>
     allDocuments().filter(({ doc }) => (doc as { placeholder?: true }).placeholder === true);
 
-  it("flags exactly the personas, insights, case studies and role", () => {
+  it("flags exactly the personas and case studies", () => {
     expect(new Set(placeholders().map(({ kind }) => kind))).toEqual(
-      new Set(["person", "insight", "caseStudy", "job"]),
+      new Set(["person", "caseStudy"]),
     );
-    expect(placeholders()).toHaveLength(12);
+    expect(placeholders()).toHaveLength(5);
     for (const { doc } of placeholders())
       expect(provenance[doc.id]?.placeholder, doc.id).toBe(true);
   });
 
   it("is always noindex, on the document and on the sections it opens", () => {
     for (const { doc } of placeholders()) expect(doc.seo.noindex, doc.id).toBe(true);
-    for (const key of ["work", "insights", "careers"] as const) {
+    for (const key of ["work"] as const) {
       expect(set.routePages[key]?.seo.noindex, key).toBe(true);
     }
   });
@@ -109,33 +105,6 @@ describe("placeholder content guardrails", () => {
     expect(set.documents.person.filter((person) => person.isLeadership)).toHaveLength(1);
   });
 
-  it("insights are 900 to 1400 words, authored by a persona, with no figures", () => {
-    const people = new Set(set.documents.person.map((person) => person.id));
-    const words = (value: unknown): number => {
-      const text: string[] = [];
-      const walk = (node: unknown): void => {
-        if (Array.isArray(node)) node.forEach(walk);
-        else if (typeof node === "object" && node !== null) {
-          const record = node as Record<string, unknown>;
-          if (record["_type"] === "span") text.push(String(record["text"]));
-          else Object.values(record).forEach(walk);
-        }
-      };
-      walk(value);
-      return text.join(" ").split(/\s+/).filter(Boolean).length;
-    };
-    for (const insight of set.documents.insight) {
-      const count = words(insight.body);
-      expect(count, insight.slug).toBeGreaterThanOrEqual(900);
-      expect(count, insight.slug).toBeLessThanOrEqual(1400);
-      expect(insight.authors.length, insight.slug).toBeGreaterThan(0);
-      for (const author of insight.authors) expect(people.has(author.id)).toBe(true);
-      expect(JSON.stringify(insight.body), insight.slug).not.toMatch(
-        /\d+(\.\d+)?\s?(x|times|per cent|million|billion)\b/i,
-      );
-    }
-  });
-
   it("case studies are anonymised scenarios with no outcome, metrics or testimonial", () => {
     for (const study of set.documents.caseStudy) {
       expect(study.clientDisplay).toBe("anonymised");
@@ -145,13 +114,6 @@ describe("placeholder content guardrails", () => {
       expect(study.outcome).toBeUndefined();
       expect(study.evidence.status).toBe("pending");
       expect(study.summary).toMatch(/^Illustrative scenario/);
-    }
-  });
-
-  it("the role has no salary and no application URL, and the page falls back to careers contact", () => {
-    for (const job of set.documents.job) {
-      expect(job.applicationUrl).toBeUndefined();
-      expect(JSON.stringify(job)).not.toMatch(/salary|£|benefits/i);
     }
   });
 });
