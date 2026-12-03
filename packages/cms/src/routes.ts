@@ -75,11 +75,9 @@ export type RoutedDocKind =
   | "offer"
   | "industry"
   | "caseStudy"
-  | "insight"
   | "person"
   | "labAsset"
   | "trustItem"
-  | "job"
   | "legalPage";
 
 export type DocumentRef =
@@ -108,7 +106,6 @@ export const routes = {
   work: () => "/work",
   caseStudy: (slug: string) => `/work/${seg(slug)}`,
   insights: () => "/insights",
-  insight: (slug: string) => `/insights/${seg(slug)}`,
   person: (slug: string) => `/people/${seg(slug)}`,
   labs: () => "/labs",
   labType: (type: LabType) => `/labs/${type}`,
@@ -118,7 +115,6 @@ export const routes = {
   trust: () => "/trust",
   trustTopic: (topic: TrustTopic) => `/trust/${topic}`,
   careers: () => "/careers",
-  job: (slug: string) => `/careers/${seg(slug)}`,
   contact: (intent?: ContactIntent) => (intent ? `/contact?intent=${intent}` : "/contact"),
   /** Where an accepted enquiry lands (owner direction, 15 Oct 2026). Never indexed. */
   contactThankYou: (reference?: string) =>
@@ -199,16 +195,12 @@ export function hrefForDocument(ref: DocumentRef): string {
       return routes.industry(ref.slug);
     case "caseStudy":
       return routes.caseStudy(ref.slug);
-    case "insight":
-      return routes.insight(ref.slug);
     case "person":
       return routes.person(ref.slug);
     case "labAsset":
       return routes.labAsset(ref.labType, ref.slug);
     case "trustItem":
       return routes.trustTopic(ref.slug);
-    case "job":
-      return routes.job(ref.slug);
     case "legalPage":
       return routes.legal(ref.slug);
   }

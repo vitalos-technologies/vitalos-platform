@@ -1,6 +1,6 @@
 /**
- * The "sparse" fixture set: below every publication gate (Work 1 verified case study, Insights 2,
- * Labs 0, Industries 0, Careers 0 open roles) and with optional fields left out. It exercises the
+ * The "sparse" fixture set: below every publication gate (Work 1 verified case study, Labs 0,
+ * Industries 0) and with optional fields left out. It exercises the
  * closed-gate paths: no navigation, index 404s, noindex details, empty sections.
  */
 import { summaryOf } from "../content/fixture-source";
@@ -8,8 +8,6 @@ import type { FixtureSet } from "../content/fixture-source";
 import type {
   CaseStudyView,
   ContactPageView,
-  InsightView,
-  JobView,
   LegalPageView,
   OfferView,
   PersonView,
@@ -30,7 +28,6 @@ const person: PersonView = {
   isLeadership: true,
   credentials: [],
   sameAs: [],
-  insights: [],
 };
 
 const offer: OfferView = {
@@ -93,19 +90,6 @@ const caseStudy: CaseStudyView = {
   industries: [],
 };
 
-const insights: InsightView[] = [1, 2].map((n) => ({
-  id: `fixture-insight-${n}`,
-  slug: `example-insight-${n}`,
-  title: `Example Insight ${n} ${L}`,
-  seo: seo(`Example Insight ${n}`),
-  format: "insight-article",
-  topics: [],
-  authors: [summaryOf("person", person)],
-  publishedAt: `2026-0${n}-10`,
-  body: richText(`insight-${n}`, `Artificial article body ${L}.`),
-  related: [],
-}));
-
 const trust: TrustTopicView = {
   id: "fixture-trust-security",
   topic: "security",
@@ -113,17 +97,6 @@ const trust: TrustTopicView = {
   seo: seo("Example trust: security"),
   certifications: [],
   subprocessors: [],
-};
-
-/** A closed role: it keeps its page but is not an open role, so the Careers gate stays closed. */
-const closedJob: JobView = {
-  id: "fixture-job-1",
-  slug: "example-closed-role",
-  title: `Example Closed Role ${L}`,
-  seo: seo("Example Closed Role"),
-  datePosted: "2025-11-01",
-  validThrough: "2026-01-01",
-  status: "closed",
 };
 
 const privacy: LegalPageView = {
@@ -156,7 +129,6 @@ export const sparseFixtureSet: FixtureSet = {
     selectedWork: [],
     industries: [],
     labs: [],
-    insights: [],
   },
   routePages: { contact },
   documents: {
@@ -165,11 +137,9 @@ export const sparseFixtureSet: FixtureSet = {
     offer: [offer],
     industry: [],
     caseStudy: [caseStudy],
-    insight: insights,
     person: [person],
     labAsset: [],
     trustItem: [trust],
-    job: [closedJob],
     legalPage: [privacy],
   },
 };

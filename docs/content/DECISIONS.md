@@ -173,7 +173,7 @@ Numbered and append-only. ADRs hold the architecture; this file holds the smalle
     - The whole block is omitted if anything required is missing.
 93. **The external apply link** opens in the same tab and says "opens a new site", both visibly and for screen readers.
 94. **CSP `connect-src`** uses `CAREERS_UPLOAD_HOST`, falling back to the admin API origin.
-95. **`pnpm content:export-repo`** writes `{posts, roles}` from the `repo` source, matched by `sourcePath` `repo:{kind}/{slug}`, with no placeholders. Today it writes empty lists.
+95. **`pnpm content:export-repo`** wrote `{posts, roles}` from the `repo` source, with no placeholders. It wrote empty lists, so the ADR-028 Insights and Careers files were deleted with the script (issue #49, owner-approved, 3 Dec 2026). The `insights`/`careers` gate keys and manifest entries stay as the carrier for the admin's open state.
 96. **Unused CMS builders removed.** The CMS `articleJsonLd` and `jobPostingJsonLd` builders and the old CMS Careers templates are removed, because nothing uses them. `@vitalos/cms` exports are unchanged.
 
 ## Phase 6: security review (15 Oct 2026)
