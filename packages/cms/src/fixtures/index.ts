@@ -21,7 +21,7 @@ export const fixtureSets: Record<FixtureSetName, FixtureSet> = {
 
 /**
  * The fixture `ContentSource`. Takes a set name (`VITALOS_FIXTURE_SET`: "full" or "sparse") or a
- * set object, and an optional clock for expiry checks (job validity).
+ * set object, and optional source options.
  */
 export function createFixtureContentSource(
   set: FixtureSetName | FixtureSet = "full",

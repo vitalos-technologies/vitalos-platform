@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type {
   CaseStudySummary,
   CtaView,
-  InsightSummary,
   LabAssetSummary,
   OfferSummary,
   PersonSummary,
@@ -18,7 +17,6 @@ import { orderByLockedNames, pickByLockedNames } from "./ordering";
 import {
   caseStudyMeta,
   labAssetPresentation,
-  toArticleRow,
   toLinkCard,
   toOfferRow,
   toOutcomeStat,
@@ -212,21 +210,6 @@ describe("case studies, labs, insights, people", () => {
       maturity: "beta",
       maturityLabel: "Beta / Pilot",
     });
-  });
-
-  it("maps an insight to an article row with plain author names", () => {
-    const author: PersonSummary = { ...solution("jo"), title: "Jo Example" };
-    const insight: InsightSummary = {
-      ...solution("in"),
-      format: "executive-briefing",
-      publishedAt: "2026-03-01",
-      authors: [author],
-    };
-    const row = toArticleRow(insight);
-    expect(row?.href).toBe("/insights/in");
-    expect(row?.eyebrow).toBe("Executive briefing");
-    expect(row?.authors).toEqual([{ name: "Jo Example" }]);
-    expect(row?.publishedAt).toBe("2026-03-01");
   });
 
   it("maps a person to a card, with a portrait only when it can be shown", () => {

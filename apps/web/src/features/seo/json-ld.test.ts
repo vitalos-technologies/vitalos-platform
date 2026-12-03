@@ -150,7 +150,6 @@ describe("profilePageJsonLd", () => {
     isLeadership: false,
     credentials: [],
     sameAs: [],
-    insights: [],
     ...overrides,
   });
 

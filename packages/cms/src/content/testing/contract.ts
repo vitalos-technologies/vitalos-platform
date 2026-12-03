@@ -15,11 +15,9 @@ export const docKinds: readonly DocKind[] = [
   "offer",
   "industry",
   "caseStudy",
-  "insight",
   "person",
   "labAsset",
   "trustItem",
-  "job",
   "legalPage",
 ];
 
@@ -160,14 +158,11 @@ export function describeContentSourceContract(
           (options.countsPlaceholderCaseStudies === true && doc.placeholder === true),
       );
       expect(gates.counts.work).toBe(verified);
-      expect(gates.counts.insights).toBe(
-        await countWhere(source, "insight", (doc) => doc.authors.length > 0),
-      );
+      // Insights and Careers are opened by the Super Admin (ADR-039), never counted here.
+      expect(gates.counts.insights).toBe(0);
+      expect(gates.counts.careers).toBe(0);
       expect(gates.counts.labs).toBe((await source.listParams("labAsset")).length);
       expect(gates.counts.industries).toBe((await source.listParams("industry")).length);
-      expect(gates.counts.careers).toBe(
-        await countWhere(source, "job", (doc) => doc.status === "open"),
-      );
     });
 
     it("keeps closed gates out of the sitemap and never lists a path twice", async () => {
@@ -227,7 +222,7 @@ export function describeContentSourceContract(
   });
 }
 
-async function countWhere<K extends "caseStudy" | "insight" | "job">(
+async function countWhere<K extends "caseStudy">(
   source: ContentSource,
   kind: K,
   predicate: (doc: ViewFor<K>) => boolean,

@@ -49,7 +49,7 @@ This records what the repository looked like before this work, on branch `feat/i
 ## ADR-026, ADR-028 and ADR-029: how Insights and Careers are closed today
 
 - **Gates:** `@vitalos/cms` publication gates (ADR-022). `/insights` and `/careers` call `requireGateOpen(...)`, which returns 404 below the threshold. Detail pages are reachable but `noindex` when the gate is closed.
-- **Content:** the `repo` source (ADR-028) drops every placeholder document, so it serves no Insight and no job. The gates are closed in production.
+- **Content:** the `repo` source (ADR-028) drops every placeholder document, so it serves no Insight and no job. The gates are closed in production. (Update, 3 Dec 2026: the `insight` and `job` kinds and their draft files are deleted, issue #49.)
 - **404 rendering:** the proxy (`apps/web/proxy.ts`) rewrites certain-missing detail URLs to a server-rendered 404 (ADR-027), because Next.js renders a blank 404 body for `notFound()` thrown by a page.
 
 ## Website (`apps/web`)
