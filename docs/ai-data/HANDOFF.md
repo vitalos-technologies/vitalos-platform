@@ -43,6 +43,8 @@ For the next Claude session. Read this first, then `AGENTS.md` (the authority on
 
 ## 2. Owner items still open
 
+All approved by the owner on 3 Dec 2026. What follows from each, and the exact remaining steps: [operations/activation-2026-12.md](operations/activation-2026-12.md).
+
 - **Rotate the keys** the owner pasted in chat earlier: the Anthropic key, and the Stripe `sk_test`/`pk_test` keys. Never repeat or store their values.
 - **`TURNSTILE_SECRET_KEY`** (production) is still empty, so `/pay/checkout/` relies on the honeypot and rate limits only.
 - **Turning on AI:** "Live model path" and "Website brief assist" in Super Admin › AI settings, then record the spend in AI & Data › Budget.

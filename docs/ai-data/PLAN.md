@@ -87,6 +87,8 @@ Update the boxes as work lands. A box is ticked only with evidence in TASKS.md.
 
 ## Checkpoint
 
+_Owner decisions, 3 Dec 2026: every open owner item approved. VAD-001 recorded as approved; the rest is prepared in [operations/activation-2026-12.md](operations/activation-2026-12.md), most of it waiting for the Vercel and Google Cloud billing outages to end._
+
 _Session handoff, 10 Nov 2026: read [HANDOFF.md](HANDOFF.md) first. The Super Admin database outage (2–10 Nov) is over; #123 and #124 deployed on 10 Nov (run 41495129964)._
 
 _Last updated: 29 Oct 2026. The connected experience (marketing redesign, guided brief, admin workspace, client portal) is merged as `dd61f63` (vitalos-technologies/vitalos-platform#106) and live, including `portal.vitalos.co.uk`; evidence in `experience/PROGRESS.md`. The billing, `/pay` and Claude provider entries below are from #104._
