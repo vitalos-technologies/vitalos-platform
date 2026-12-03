@@ -1,5 +1,5 @@
 # Runtime dependencies. Pin with: uv pip compile requirements.in -o requirements.txt --python-version 3.12
-Django>=6.1.2,<6.2
+Django>=6.1.3,<6.2
 django-environ
 django-htmx
 django-simple-history
@@ -12,14 +12,14 @@ drf-spectacular
 drf-spectacular-sidecar
 whitenoise
 gunicorn
-psycopg[binary]>=3.2
+psycopg[binary]>=3.3.9
 python-json-logger>=3
 sentry-sdk
 nh3
 django-storages[s3]
 openpyxl
 defusedxml
-anthropic>=2.3,<3
+anthropic>=2.14.0,<3
 # Web Push for the client portal (ADR-056 Phase 2): VAPID (ES256) and aes128gcm payload encryption.
 # Apache-2.0 OR BSD-3-Clause. Pinned to a release at least two weeks old; pywebpush/http_ece are not used.
 cryptography==50.0.2
