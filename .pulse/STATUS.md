@@ -5,20 +5,23 @@ name: Vitalos Platform
 repo: vitalos-technologies/vitalos-platform
 visibility: public
 stage: Live
-health: amber
+health: red
 progress: 74
-updated: 2026-11-17
-updated_by: session_01Cr6fhcy2Ch1rivzTMCj8ek (engineering); seeded from the Pulse record of 14 Nov 2026, next session to verify
+updated: 2026-12-03
+updated_by: session_014Kmrfe23BAmyJGugSGVk7Z (research)
 ---
 
 # Vitalos Platform: status
 
 ## Summary
-Monorepo behind the live vitalos.co.uk website (Next.js on Vercel), the internal Django Super Admin and the client portal. The AI & Data launch milestone (VAD-001 to VAD-010), the AI-assisted admin workspace and the client portal are built and live; the site assistant moved to Askbridge (ADR-045).
+Health red since 3 Dec 2026: the website and the Super Admin are both down for billing reasons, not code (hosting accounts need payment). Monorepo behind the live vitalos.co.uk website (Next.js on Vercel), the internal Django Super Admin and the client portal. The AI & Data launch milestone (VAD-001 to VAD-010), the AI-assisted admin workspace and the client portal are built and live; the site assistant moved to Askbridge (ADR-045).
 
 ## Now
+- Owner approved every open owner item on 3 Dec 2026; work that does not need the hosting back is done or in review, the rest is prepared in docs/ai-data/operations/activation-2026-12.md
+- #87 Health & Care launch brought up to date and held until the Super Admin hosting is back
 
 ## Next
+- When hosting is back: production test enquiry (VAD-003), Turnstile keys, live AI, retention dry-run check then enforcement, merge #87
 - WS-006 remainder: per-milestone tasks and test cases, AI-drafted progress summaries with human approval
 - PORTAL-14 later phases: email OTP, contractual e-signature, live monitoring, retention jobs
 - Other follow-ups: tracked privately on Pulse.
