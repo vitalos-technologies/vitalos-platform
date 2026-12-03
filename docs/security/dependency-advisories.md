@@ -32,3 +32,12 @@ Update 28 Oct 2026: GitHub reported six advisories on `main` (moderate and low i
 | Six filelock CVEs (CVE-2026-112906 et al.) | filelock 4.1.0 (pip)    | superadmin `requirements-dev.txt` (test and tooling only) | see CVEs     | Pinned to 4.2.1, the first fixed release; `pip-audit --strict -r requirements-dev.txt` is clean | 2027-01-28        |
 
 Publish dates: postcss 8.5.23 2026-07-24; fast-uri 3.1.9 2026-10-19 and filelock 4.2.1 2026-10-17 (younger than two weeks; the first patched releases). After this change `pnpm audit` reports no known vulnerabilities at any level.
+
+Update 3 Dec 2026: `pnpm audit --audit-level high` failed the `quality` check on every pull request with two new advisories, both on dev-only chains.
+
+| Advisory            | Package                    | Path                                              | Severity | Resolution                                    | Owner review date |
+| ------------------- | -------------------------- | ------------------------------------------------- | -------- | --------------------------------------------- | ----------------- |
+| GHSA-ghv9-86vm-4v8m | cross-spawn >=7.0.0 <7.1.0 | eslint > cross-spawn (lint time, every workspace) | critical | Override `cross-spawn@>=7.0.0 <7.1.0` → 7.1.2 | 2027-01-10        |
+| GHSA-37g9-w4hg-h9qr | ws >=8.0.0 <8.23.0         | apps/storybook > storybook > ws (dev only)        | high     | Override `ws@>=8.0.0 <8.23.0` → 8.23.0        | 2027-01-10        |
+
+Publish dates: cross-spawn 7.1.2 2026-11-29 (younger than two weeks; 7.1.0 to 7.1.2 shipped within nine hours, so the latest of them is taken); ws 8.23.0 2026-11-12. After this change: 0 critical, 0 high; 11 moderate remain, below the audit level.
