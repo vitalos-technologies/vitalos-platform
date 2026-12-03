@@ -2,7 +2,7 @@
 
 Production run: `superadmin-release` job execution `superadmin-release-b3m2xk0` (image `fcc5167`), after a clean dry run (`superadmin-release-51u16u1`).
 
-- Run: 17 October 2026 05:25 Europe/London, by temitope.agbola@vitalos.co.uk via `import_insights_batch`.
+- Run: 17 October 2026 05:25 Europe/London, by the owner's admin account via `import_insights_batch`.
 
 - Mode: Applied (--status published).
 - Author: created the Vitalos organisation author and recorded the founder approval.
