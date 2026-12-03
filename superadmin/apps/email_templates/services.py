@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from email.utils import formataddr
+from email.utils import formataddr, make_msgid
 from pathlib import Path
 
 from django.conf import settings
@@ -18,6 +20,7 @@ from django.utils.text import slugify
 
 from apps.accounts.roles import is_superadmin
 from apps.audit.services import record
+from apps.mailer.backends import outreach_connection, outreach_mailbox
 from apps.mailer.layout import clean_line
 from apps.mailer.messages import build_message
 
@@ -30,14 +33,33 @@ from .models import (
     Kind,
     ManagedBy,
     Status,
+    content_hash,
 )
 from .rendering import RenderedTemplate, preview_html, render_content, sample_values, unsubscribe_url
 from .variables import VARIABLES, Variable, names_in
 
+logger = logging.getLogger("superadmin.mail")
+
 SEED_DIR = Path(__file__).resolve().parent / "seed"
-BLOCK_TYPES = ("heading", "section", "text", "button", "badge", "quote", "details", "divider", "signature")
+BLOCK_TYPES = (
+    "heading",
+    "section",
+    "text",
+    "button",
+    "badge",
+    "quote",
+    "details",
+    "divider",
+    "signature",
+    "code",
+    "steps",
+    "items",
+    "stats",
+)
 TEST_DOMAIN = "@vitalos.co.uk"
 TEST_SENDS_PER_HOUR = 10
+SEEDED_NOTE = "Seeded from the repository"
+UPDATED_NOTE = "Updated from the repository (email review, Oct 2026)"
 
 
 def require_superadmin(user) -> None:
@@ -71,7 +93,30 @@ def content_errors(content: dict) -> list[str]:
             errors.append(f"Block {index} has an unknown type.")
         elif kind == "button" and not (block.get("label") and block.get("url")):
             errors.append(f"Block {index} (button) needs a label and a link.")
+        else:
+            errors += _new_block_errors(index, kind, block, content)
     return errors
+
+
+def _new_block_errors(index: int, kind: str, block: dict, content: dict) -> list[str]:
+    """Rules for the code, steps, items and stats blocks (ADR-030 status note, October 2026)."""
+    items = block.get("items") or []
+    if kind == "code":
+        code = (block.get("code") or "").strip()
+        if not code:
+            return [f"Block {index} (code) needs a code or a variable."]
+        visible = f"{content.get('subject') or ''}\n{content.get('preheader') or ''}"
+        if code in visible:
+            return [f"Block {index} (code): the code must not appear in the subject or preheader."]
+    elif kind == "steps" and not 1 <= len([i for i in items if str(i).strip()]) <= 4:
+        return [f"Block {index} (steps) needs 1 to 4 steps."]
+    elif kind == "items" and (not items or any(not (i.get("title") or "").strip() for i in items)):
+        return [f"Block {index} (item list) needs at least one item, each with a title."]
+    elif kind == "stats" and (
+        not 2 <= len(items) <= 4 or any(not (i.get("value") and i.get("label")) for i in items)
+    ):
+        return [f"Block {index} (figures) needs 2 to 4 figures, each with a value and a label."]
+    return []
 
 
 def _snapshot(template: EmailTemplate, *, user, note: str) -> None:
@@ -189,7 +234,7 @@ def latest_enquiry():
 
     return (
         Enquiry.objects.filter(anonymised_at__isnull=True)
-        .exclude(status="spam")
+        .exclude(status__in=("spam", "automated"))
         .order_by("-created_at")
         .first()
     )
@@ -236,6 +281,9 @@ def send_test(template: EmailTemplate, *, user, request=None) -> str:
 VALUE_MAX_LENGTH = 1000
 RECENT_ENQUIRIES = 25
 USE_ACTIONS = ("copy_subject", "copy_email", "copy_text", "download_eml")
+USE_SENDS_PER_HOUR = 60
+#: A second send of the same template to the same recipient within this window is refused (double click).
+RESEND_GUARD_SECONDS = 120
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _USE_FIELDS = ("subject", "preheader", "reason", "footer_notice", "blocks")
 
@@ -253,7 +301,8 @@ class UsePackage:
 
     @property
     def ready(self) -> bool:
-        return not self.empty and not self.needs_recipient
+        """Every detail is optional: an empty one shows its fallback. Only a missing recipient blocks."""
+        return not self.needs_recipient
 
     @property
     def subject(self) -> str:
@@ -287,7 +336,7 @@ def recent_enquiries(limit: int = RECENT_ENQUIRIES) -> list:
 
     return list(
         Enquiry.objects.filter(anonymised_at__isnull=True)
-        .exclude(status="spam")
+        .exclude(status__in=("spam", "automated"))
         .order_by("-created_at")[:limit]
     )
 
@@ -297,7 +346,11 @@ def enquiry_for_prefill(pk):
 
     if not str(pk or "").isdigit():
         return None
-    return Enquiry.objects.filter(pk=int(pk), anonymised_at__isnull=True).exclude(status="spam").first()
+    return (
+        Enquiry.objects.filter(pk=int(pk), anonymised_at__isnull=True)
+        .exclude(status__in=("spam", "automated"))
+        .first()
+    )
 
 
 def use_defaults(user) -> dict[str, str]:
@@ -353,6 +406,11 @@ def _use_render(template: EmailTemplate, values: Mapping[str, str], recipient: s
     )
 
 
+def render_for(template: EmailTemplate, values: Mapping[str, str], recipient: str) -> UsePackage:
+    """The template rendered for one recipient, with their signed unsubscribe link (Mail > Outreach)."""
+    return _use_render(template, values, recipient)
+
+
 def preview_use(
     template: EmailTemplate, *, user, values: Mapping[str, str], recipient: str = ""
 ) -> UsePackage:
@@ -380,6 +438,19 @@ def prepare_use(
     require_superadmin(user)
     if action not in USE_ACTIONS:
         raise ValidationError("Unknown action.")
+    _check_use(template, recipient)
+    package = _use_render(template, values, recipient)
+    record(
+        "email_templates.used",
+        request=request,
+        actor=user,
+        entity=template,
+        summary=f"{template.name} (v{template.version}): {action}",
+    )
+    return package
+
+
+def _check_use(template: EmailTemplate, recipient: str) -> None:
     if not can_use(template):
         raise ValidationError("Archived templates cannot be used. Unarchive it first.")
     if template.needs_opt_out:
@@ -392,22 +463,16 @@ def prepare_use(
             raise ValidationError(
                 "This recipient has unsubscribed from outreach and marketing email. Do not send it to them."
             )
-    package = _use_render(template, values, recipient)
-    record(
-        "email_templates.used",
-        request=request,
-        actor=user,
-        entity=template,
-        summary=f"{template.name} (v{template.version}): {action}",
-    )
-    return package
 
 
-def eml_message(template: EmailTemplate, package: UsePackage, *, user):
-    """An unsent draft for Outlook or Apple Mail: from the signed-in user, to the recipient if given."""
+def _message(
+    template: EmailTemplate, package: UsePackage, *, user, headers: dict[str, str], sender="", **kwargs
+):
+    """The email from the signed-in user (or ``sender``, under their name), to the recipient if given."""
     name = clean_line(user.get_full_name() or "")
-    sender = formataddr(("" if name == user.email else name, user.email))
-    headers = {"X-Unsent": "1"}
+    address = sender or user.email
+    sender = formataddr(("" if name == user.email else name, address))
+    headers = dict(headers)
     if template.needs_opt_out:
         headers["List-Unsubscribe"] = f"<{unsubscribe_url(package.recipient, template.key)}>"
         headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
@@ -417,7 +482,98 @@ def eml_message(template: EmailTemplate, package: UsePackage, *, user):
         to=[package.recipient] if package.recipient else [],
         from_email=sender,
         headers=headers,
+        **kwargs,
     )
+
+
+def eml_message(template: EmailTemplate, package: UsePackage, *, user):
+    """An unsent draft for Outlook or Apple Mail: from the signed-in user, to the recipient if given."""
+    return _message(template, package, user=user, headers={"X-Unsent": "1"})
+
+
+OUTREACH_NEEDS_MAILBOX = (
+    "Outreach email is not sent through the platform's email provider: Resend's acceptable use policy "
+    "forbids cold outreach, and a suspension would stop every Vitalos email. Set up the outreach mailbox "
+    "(Microsoft 365: OUTREACH_GRAPH_*), or download the .eml and send it from your own mailbox."
+)
+
+
+def send_unavailable(template: EmailTemplate) -> str:
+    """Why Send is off for this template on this server, or "" when it can send."""
+    if template.kind == Kind.OUTREACH and settings.EMAIL_TRANSPORT == "resend" and not outreach_connection():
+        return OUTREACH_NEEDS_MAILBOX
+    return ""
+
+
+def send_from(template: EmailTemplate, user) -> str:
+    """The address Send uses: the outreach mailbox for outreach, otherwise the signed-in admin."""
+    if template.kind == Kind.OUTREACH and outreach_connection() is not None:
+        return outreach_mailbox()
+    return user.email
+
+
+def send_use(
+    template: EmailTemplate, *, user, values: Mapping[str, str], recipient: str, request=None
+) -> bool:
+    """Sends the filled-in template to one recipient, from the signed-in admin's own address.
+
+    The rules for copying apply (archived, outreach recipient, unsubscribed), plus: a recipient is always
+    needed, the sender's address must be on the Vitalos sending domain, sends are limited per hour and a
+    repeat of the same send within two minutes is refused. Outreach goes only through the outreach
+    mailbox (Microsoft 365 over Graph, or SMTP), From that mailbox, never through Resend. A person sends it, so it carries
+    no Auto-Submitted header (ADR-046 is for automated mail); replies go to the sender. The audit event
+    never holds the recipient's address. Returns True if it left the platform.
+    """
+    require_superadmin(user)
+    if not recipient:
+        raise ValidationError("Add the recipient's email address to send.")
+    sender = (user.email or "").strip().lower()
+    if not sender.endswith(TEST_DOMAIN):
+        raise ValidationError(f"Email is sent from your own address, which must be a {TEST_DOMAIN} address.")
+    _check_use(template, recipient)
+    unavailable = send_unavailable(template)
+    if unavailable:
+        raise ValidationError(unavailable)
+    connection = outreach_connection() if template.kind == Kind.OUTREACH else None
+    counter = f"email-templates:sends:{user.pk}"
+    cache.add(counter, 0, timeout=3600)
+    if cache.incr(counter) > USE_SENDS_PER_HOUR:
+        raise ValidationError(
+            f"You can send {USE_SENDS_PER_HOUR} emails an hour from templates. Try again later."
+        )
+    digest = hashlib.sha256(recipient.encode()).hexdigest()[:24]
+    guard = f"email-templates:sent:{user.pk}:{template.pk}:{digest}"
+    if not cache.add(guard, 1, timeout=RESEND_GUARD_SECONDS):
+        raise ValidationError("You sent this email to this recipient a moment ago. It was not sent again.")
+    package = _use_render(template, values, recipient)
+    mailbox = send_from(template, user)
+    message = _message(
+        template,
+        package,
+        user=user,
+        sender=mailbox,
+        headers={"Message-ID": make_msgid(domain="vitalos.co.uk")},
+        reply_to=[mailbox],
+    )
+    try:
+        if connection is not None:
+            connection.send_messages([message])
+        else:
+            message.send(fail_silently=False)
+    except Exception:  # noqa: BLE001 - any transport failure is reported to the sender
+        cache.delete(guard)
+        logger.warning("Template send failed", extra={"template": template.key}, exc_info=True)
+        raise ValidationError(
+            "The email could not be sent. Try again, or download the .eml and send it yourself."
+        ) from None
+    record(
+        "email_templates.sent",
+        request=request,
+        actor=user,
+        entity=template,
+        summary=f"{template.name} (v{template.version})",
+    )
+    return connection is not None or settings.EMAIL_TRANSPORT == "resend"
 
 
 def unsubscribe(email: str, template_key: str, request=None) -> None:
@@ -479,9 +635,80 @@ def seed_library(user=None) -> int:
             value = item.get(name)
             setattr(template, name, value if value is not None else "")
         template.blocks = item.get("blocks", [])
+        template.seed_hash = content_hash(template.content())
         template.save()
-        _snapshot(template, user=user, note="Seeded from the repository")
+        _snapshot(template, user=user, note=SEEDED_NOTE)
         created += 1
     if created:
         record("email_templates.seeded", actor=user, summary=f"{created} templates")
     return created
+
+
+def _seed_content(item: dict) -> dict:
+    """A seed item's content fields as ``seed_library`` stores them."""
+    content = {name: item.get(name) if item.get(name) is not None else "" for name in CONTENT_FIELDS}
+    content["blocks"] = item.get("blocks", [])
+    return content
+
+
+@dataclass
+class SeedUpdate:
+    created: int = 0
+    updated: list[str] = field(default_factory=list)
+    unchanged: int = 0
+    #: Edited in the admin (or not from the seed): never overwritten.
+    skipped: list[str] = field(default_factory=list)
+
+
+@transaction.atomic
+def update_seeded_templates(*, dry_run: bool = False, user=None) -> SeedUpdate:
+    """Bring unedited seeded templates up to date with the seed files, and create missing ones.
+
+    A template is updated only while its content hash equals its ``seed_hash``, so nobody has changed it
+    in the admin. Each update writes a version snapshot and moves ``seed_hash``; ``status`` is unchanged.
+    """
+    items = load_seed()
+    problems = seed_problems(items)
+    if problems:
+        raise ValidationError(problems)
+    result = SeedUpdate()
+    existing = {template.key: template for template in EmailTemplate.objects.select_for_update()}
+    for item in items:
+        template = existing.get(item["key"])
+        if template is None:
+            result.created += 1
+            continue
+        new = _seed_content(item)
+        new_hash = content_hash(new)
+        if (
+            not template.seeded
+            or not template.seed_hash
+            or content_hash(template.content()) != template.seed_hash
+        ):
+            if content_hash(template.content()) != new_hash:
+                result.skipped.append(template.key)
+            else:
+                result.unchanged += 1
+            continue
+        if new_hash == template.seed_hash:
+            result.unchanged += 1
+            continue
+        result.updated.append(template.key)
+        if dry_run:
+            continue
+        for name, value in new.items():
+            setattr(template, name, value)
+        template.version += 1
+        template.seed_hash = new_hash
+        template.updated_by = user
+        template.save()
+        _snapshot(template, user=user, note=UPDATED_NOTE)
+    if not dry_run:
+        result.created = seed_library(user)
+        if result.updated:
+            record(
+                "email_templates.seed_updated",
+                actor=user,
+                summary=f"{len(result.updated)} templates updated from the repository",
+            )
+    return result

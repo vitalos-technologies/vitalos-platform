@@ -1,5 +1,6 @@
 import { NotificationError } from "../domain/ports";
 import type { EnquiryLogger, NotificationMessage, Notifier } from "../domain/ports";
+import type { EnquiryForNotification } from "../domain/enquiry";
 import type { InlineImage } from "@vitalos/email-layout";
 import { SIMPLE_ADDRESS, cleanLine, renderEnquiryNotification } from "./enquiry-notification-email";
 
@@ -25,6 +26,11 @@ import { SIMPLE_ADDRESS, cleanLine, renderEnquiryNotification } from "./enquiry-
  * - Everything else (401/403 authentication, 400/422 validation, other 4xx): permanent.
  * - A message of kind `acknowledgement` (a customer receipt, not approved by the owner) is never
  *   sent: permanent failure.
+ *
+ * Headers: every notification is automated mail (`Auto-Submitted`, RFC 3834) and names itself with
+ * `X-Vitalos-Notification` plus the enquiry's `X-Vitalos-Reference`, so the Super Admin inbox files it
+ * as the enquiry it describes instead of as mail from support@ (ADR-046). An AI & Data enquiry adds
+ * `X-Vitalos-Pipeline` and `X-Vitalos-Offer` (see `notificationHeaders`).
  */
 
 export interface EmailNotifierOptions {
@@ -39,6 +45,42 @@ export interface EmailNotifierOptions {
 }
 
 export const DEFAULT_EMAIL_TIMEOUT_MS = 10_000;
+
+export const NOTIFICATION_KIND = "web.enquiry-notification";
+
+/** Source paths of the Vitalos AI & Data section (docs/ai-data/PLAN.md, AID-004). */
+export const AI_DATA_PATH_PREFIX = "/ai-data";
+export const AI_DATA_PIPELINE = "ai-data";
+
+/** An offer key as the enquiry contract stores it: a lowercase slug, nothing else. */
+const OFFER_SLUG = /^[a-z0-9][a-z0-9-]{0,119}$/;
+
+const isAiDataPath = (path: string): boolean =>
+  path === AI_DATA_PATH_PREFIX || path.startsWith(`${AI_DATA_PATH_PREFIX}/`);
+
+/**
+ * Message headers for an enquiry notification. Every notification names itself and its
+ * reference (ADR-046). An enquiry from the AI & Data section also carries
+ * `X-Vitalos-Pipeline: ai-data` and, when an offer was chosen, `X-Vitalos-Offer: <slug>`, so the
+ * Super Admin ingest can open an opportunity for it (PLAN.md "Shared contracts"). Values are
+ * cleaned to one line; an offer that is not a plain slug is left out rather than sent.
+ */
+export function notificationHeaders(
+  enquiry: Pick<EnquiryForNotification, "reference" | "sourcePath" | "offerSlug">,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Auto-Submitted": "auto-generated",
+    "X-Auto-Response-Suppress": "All",
+    "X-Vitalos-Notification": NOTIFICATION_KIND,
+    "X-Vitalos-Reference": cleanLine(enquiry.reference),
+  };
+  if (isAiDataPath(cleanLine(enquiry.sourcePath))) {
+    headers["X-Vitalos-Pipeline"] = AI_DATA_PIPELINE;
+    const offer = cleanLine(enquiry.offerSlug);
+    if (OFFER_SLUG.test(offer)) headers["X-Vitalos-Offer"] = offer;
+  }
+  return headers;
+}
 
 interface ProviderRequest {
   url: string;
@@ -56,6 +98,8 @@ interface EmailContent {
   inlineImages: InlineImage[];
   replyTo: string | undefined;
   idempotencyKey: string;
+  /** Extra message headers (not HTTP headers). */
+  headers: Record<string, string>;
 }
 
 abstract class EmailNotifier implements Notifier {
@@ -95,6 +139,7 @@ abstract class EmailNotifier implements Notifier {
       inlineImages: rendered.inlineImages,
       replyTo: SIMPLE_ADDRESS.test(workEmail) ? workEmail : undefined,
       idempotencyKey: message.idempotencyKey,
+      headers: notificationHeaders(message.enquiry),
     });
 
     let response: Response;
@@ -173,6 +218,7 @@ export class PostmarkNotifier extends EmailNotifier {
           ContentType: img.contentType,
           ContentID: `cid:${img.contentId}`,
         })),
+        Headers: Object.entries(c.headers).map(([Name, Value]) => ({ Name, Value })),
         ...(c.replyTo ? { ReplyTo: c.replyTo } : {}),
       },
     };
@@ -202,6 +248,7 @@ export class ResendNotifier extends EmailNotifier {
           content_type: img.contentType,
           content_id: img.contentId,
         })),
+        headers: c.headers,
         ...(c.replyTo ? { reply_to: c.replyTo } : {}),
       },
     };

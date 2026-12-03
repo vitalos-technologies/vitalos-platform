@@ -385,6 +385,229 @@ def test_audit_trail_reads_the_open_event(client_for, superadmin, askbridge, see
     )
 
 
+# --- Answerd, Vitalos Workforce and TipSignal ------------------------------------------------------
+
+OTHER_PRODUCTS = ("answerd", "workforce", "tipsignal")
+
+
+@pytest.fixture
+def no_other_superadmins(settings):
+    """The three newer products with no superadmin address (as Workforce and TipSignal ship)."""
+    settings.ANSWERD_SUPERADMIN_URL = ""
+    settings.WORKFORCE_SUPERADMIN_URL = ""
+    settings.TIPSIGNAL_SUPERADMIN_URL = ""
+
+
+def test_pipeline_lists_every_product(client_for, superadmin, askbridge, seeded):
+    body = page(client_for, superadmin)
+    for key in ("askbridge", *OTHER_PRODUCTS, "autofix"):
+        assert f'data-product="{key}"' in body and f"products/{key}-app-icon" in body
+        assert f"/products/{key}/" in body
+    assert "Answerd" in body and "Vitalos Workforce" in body and "TipSignal" in body and "Pitline" in body
+    assert "Autofix" not in body
+    assert "Online booking, reminders and AI front desk tools for independent garages." in body
+
+
+def test_products_without_a_status_endpoint_make_no_request(client_for, superadmin, askbridge, seeded):
+    page(client_for, superadmin)
+    for key in OTHER_PRODUCTS:
+        detail = page(client_for, superadmin, f"/products/{key}/")
+        assert "Status not configured" in detail and 'data-testid="product-counts"' not in detail
+    # Only Askbridge has a status endpoint and token, so it is the only product ever asked.
+    assert askbridge.calls and {call["url"] for call in askbridge.calls} == {STATUS_URL}
+
+
+def test_no_open_button_without_a_superadmin_address(
+    client_for, superadmin, askbridge, no_other_superadmins, seeded
+):
+    for key in OTHER_PRODUCTS:
+        detail = page(client_for, superadmin, f"/products/{key}/")
+        assert 'data-testid="open-superadmin"' not in detail and f"/products/{key}/open/" not in detail
+        assert 'data-testid="no-superadmin-url"' in detail
+        assert client_for(superadmin).post(f"/products/{key}/open/").status_code == 404
+    index = page(client_for, superadmin)
+    for key in OTHER_PRODUCTS:
+        assert f"/products/{key}/open/" not in index
+    assert not AuditEvent.objects.filter(action="products.superadmin_opened").exists()
+
+
+def test_answerd_open_redirects_to_its_superadmin_with_audit(
+    client_for, superadmin, askbridge, settings, seeded
+):
+    settings.ANSWERD_SUPERADMIN_URL = "https://answerd.example.test/admin"
+    detail = page(client_for, superadmin, "/products/answerd/")
+    assert 'action="/products/answerd/open/"' in detail
+    response = client_for(superadmin).post("/products/answerd/open/")
+    assert response.status_code == 302 and response["Location"] == "https://answerd.example.test/admin"
+    event = AuditEvent.objects.get(action="products.superadmin_opened")
+    assert event.entity_id == "answerd" and event.summary == "Opened the Answerd Superadmin"
+
+
+def test_each_product_has_its_own_open_permission(
+    client_for, askbridge_operator, askbridge, settings, seeded
+):
+    settings.ANSWERD_SUPERADMIN_URL = "https://answerd.example.test/admin"
+    assert client_for(askbridge_operator).post("/products/answerd/open/").status_code == 403
+    detail = page(client_for, askbridge_operator, "/products/answerd/")
+    assert 'data-testid="no-open-permission"' in detail
+    grant(askbridge_operator, "open_answerd_superadmin")
+    operator = type(askbridge_operator).objects.get(pk=askbridge_operator.pk)
+    assert client_for(operator).post("/products/answerd/open/").status_code == 302
+
+
+def test_product_access_command_knows_the_new_products(viewer, seeded):
+    out = io.StringIO()
+    for codename in ("open_answerd_superadmin", "open_workforce_superadmin", "open_tipsignal_superadmin"):
+        call_command("product_access", "--email", viewer.email, "--grant", codename, stdout=out)
+    viewer = type(viewer).objects.get(pk=viewer.pk)
+    assert viewer.has_perm("products.open_tipsignal_superadmin") and viewer.has_perm(
+        "products.open_workforce_superadmin"
+    )
+
+
+# --- Pitline (formerly Autofix; the key, codename and settings keep autofix) --------------------------------
+
+AUTOFIX_TOKEN = "autofix-status-token-DO-NOT-RENDER-9876543210"
+AUTOFIX_STATUS_URL = "https://pitline.example.test/superadmin/api/platform/v1/status"
+AUTOFIX_SUPERADMIN_URL = "https://pitline.example.test/superadmin/"
+
+
+def autofix_payload(**overrides):
+    """What Pitline serves (``apps/autofix/status.py`` in the pitline repo, DECISIONS A403)."""
+    body = {
+        "product": "autofix",
+        "environment": "production",
+        "status": "operational",
+        "checkedAt": timezone.now().isoformat().replace("+00:00", "Z"),
+        # Pitline adds onboarding and cancelled; the contract ignores unknown keys.
+        "tenants": {"total": 12, "active": 7, "trial": 3, "suspended": 1, "onboarding": 3, "cancelled": 1},
+        "subscriptions": {"active": 6, "trialing": 3, "pastDue": 1},
+        "alerts": [],
+        "superadminUrl": AUTOFIX_SUPERADMIN_URL,
+    }
+    body.update(overrides)
+    return body
+
+
+@pytest.fixture
+def autofix(askbridge, settings, monkeypatch):
+    """Pitline configured; its answers come from ``autofix.answer``, Askbridge's from the Askbridge stub."""
+    settings.AUTOFIX_STATUS_URL = AUTOFIX_STATUS_URL
+    settings.AUTOFIX_STATUS_TOKEN = AUTOFIX_TOKEN
+    settings.AUTOFIX_SUPERADMIN_URL = AUTOFIX_SUPERADMIN_URL
+    stub = Stub()
+    stub.answer = autofix_payload()
+
+    def route(url, token, timeout=client.TIMEOUT_SECONDS):
+        return (stub if url == AUTOFIX_STATUS_URL else askbridge)(url, token, timeout)
+
+    monkeypatch.setattr(client, "fetch_status_json", route)
+    return stub
+
+
+@pytest.fixture
+def autofix_operator(make_user):
+    from apps.accounts.roles import VIEWER
+
+    user = make_user(VIEWER, email="autofix-operator@example.test")
+    grant(user, "view_product_pipeline", "open_autofix_superadmin")
+    return user
+
+
+def test_autofix_payload_parses_with_its_extra_tenant_keys():
+    snapshot = status.parse_status(autofix_payload(), get_product("autofix"))
+    assert snapshot.product == "autofix" and snapshot.status == "operational"
+    assert snapshot.tenants == {"total": 12, "active": 7, "trial": 3, "suspended": 1}
+    assert snapshot.subscriptions == {"active": 6, "trialing": 3, "pastDue": 1}
+    assert snapshot.superadmin_url == AUTOFIX_SUPERADMIN_URL
+
+
+def test_autofix_degraded_with_an_alert_on_its_own_superadmin():
+    answer = autofix_payload(
+        status="degraded",
+        alerts=[alert(title="2 Pitline jobs failed", url=AUTOFIX_SUPERADMIN_URL + "jobs/")],
+    )
+    snapshot = status.parse_status(answer, get_product("autofix"))
+    assert (
+        snapshot.status == "degraded" and snapshot.critical_alerts[0].url == AUTOFIX_SUPERADMIN_URL + "jobs/"
+    )
+    # A link to another product's host is refused.
+    with pytest.raises(status.InvalidStatus):
+        status.parse_status(autofix_payload(alerts=[alert()]), get_product("autofix"))
+
+
+def test_autofix_defaults_point_at_pitline():
+    from config.settings import base
+
+    assert base.AUTOFIX_STATUS_URL == "https://pitline.co.uk/superadmin/api/platform/v1/status"
+    assert base.AUTOFIX_SUPERADMIN_URL == "https://pitline.co.uk/superadmin/"
+
+
+@pytest.mark.django_db
+def test_migration_0004_renames_the_existing_autofix_permission():
+    from importlib import import_module
+
+    from django.apps import apps
+
+    migration = import_module("apps.products.migrations.0004_product_pipeline_pitline_name")
+    permission = Permission.objects.get(
+        content_type__app_label="products", codename="open_autofix_superadmin"
+    )
+    permission.name = migration.OLD_NAME
+    permission.save()
+    migration.rename(migration.NEW_NAME)(apps, None)
+    permission.refresh_from_db()
+    assert permission.name == "Can see Pitline details and open the Pitline Superadmin"
+
+
+def test_autofix_not_configured_makes_no_request(client_for, superadmin, askbridge, seeded):
+    detail = page(client_for, superadmin, "/products/autofix/")
+    assert "Status not configured" in detail and 'data-testid="product-counts"' not in detail
+    assert all(call["url"] == STATUS_URL for call in askbridge.calls)
+
+
+def test_autofix_card_shows_live_status(client_for, autofix_operator, autofix, seeded):
+    detail = page(client_for, autofix_operator, "/products/autofix/")
+    assert 'data-state="ok:operational"' in detail
+    assert re.search(r'data-testid="tenants-total">12<', detail)
+    assert "7 active · 3 on trial · 1 suspended" in detail
+    assert re.search(r'data-testid="subscriptions-active">6<', detail) and "3 trialing · 1 past due" in detail
+    assert 'action="/products/autofix/open/"' in detail
+    assert autofix.calls == [{"url": AUTOFIX_STATUS_URL, "token": AUTOFIX_TOKEN, "timeout": 3.0}]
+
+
+def test_autofix_open_redirects_to_its_superadmin_with_audit(client_for, autofix_operator, autofix, seeded):
+    response = client_for(autofix_operator).post("/products/autofix/open/")
+    assert response.status_code == 302 and response["Location"] == AUTOFIX_SUPERADMIN_URL
+    event = AuditEvent.objects.get(action="products.superadmin_opened")
+    assert event.entity_id == "autofix" and event.summary == "Opened the Pitline Superadmin"
+    assert AUTOFIX_TOKEN not in json.dumps(event.metadata)
+
+
+def test_autofix_open_needs_its_own_permission(client_for, askbridge_operator, autofix, seeded):
+    assert client_for(askbridge_operator).post("/products/autofix/open/").status_code == 403
+    detail = page(client_for, askbridge_operator, "/products/autofix/")
+    assert 'data-testid="no-open-permission"' in detail and 'data-testid="product-counts"' not in detail
+    grant(askbridge_operator, "open_autofix_superadmin")
+    operator = type(askbridge_operator).objects.get(pk=askbridge_operator.pk)
+    assert client_for(operator).post("/products/autofix/open/").status_code == 302
+    out = io.StringIO()
+    call_command("product_access", "--email", operator.email, stdout=out)
+    assert "open_autofix_superadmin" in out.getvalue()
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [autofix_payload(), client.StatusFetchError("http_503"), ["bad"]],
+    ids=["ok", "unavailable", "bad"],
+)
+def test_autofix_token_is_never_rendered(client_for, superadmin, autofix, seeded, answer):
+    autofix.answer = answer
+    for path in ("/products/", "/products/autofix/", "/"):
+        body = page(client_for, superadmin, path)
+        assert AUTOFIX_TOKEN not in body and "Bearer" not in body and AUTOFIX_STATUS_URL not in body
+
+
 # --- product_access command ---------------------------------------------------------------------------
 
 

@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./subject-icons": "./src/subject-icons/index.tsx"
+    "./subject-icons": "./src/subject-icons/index.tsx",
+    "./interactive": "./src/interactive/index.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
@@ -14,6 +16,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "motion": "14.1.0"
   },
   "peerDependencies": {
@@ -25,11 +28,11 @@
     "@types/react-dom": "19.3.0",
     "@vitalos/design-tokens": "workspace:*",
     "@vitalos/typescript-config": "workspace:*",
-    "eslint": "10.12.0",
-    "jsdom": "30.1.2",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "eslint": "10.13.0",
+    "jsdom": "30.1.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "6.0.3",
-    "vitest": "5.0.3"
+    "vitest": "5.0.5"
   }
 }

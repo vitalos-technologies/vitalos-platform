@@ -4,7 +4,7 @@
  * to six words and one supporting line of up to 20 words. Point `key`s name the subject (the
  * brief's Lucide names, as a guide); the web app maps them to the site's own icons.
  *
- * Published: Temitope approved the page on 26 Oct 2026 (ADR-046). Every claim the owner had not
+ * Published: Temitope approved the page on 26 Oct 2026 (ADR-057). Every claim the owner had not
  * confirmed was removed before publication rather than published with its `[confirm]` mark: the
  * Clinical Safety Officer partner, UK hosting, Cyber Essentials, the Fauward healthcare features
  * (its pilot card and driver checks) and the design-partner benefits. Add them back once confirmed.

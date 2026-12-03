@@ -3,15 +3,13 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model, update_session_auth_hash
+from django.contrib.auth import get_user_model, password_validation, update_session_auth_hash
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
-from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Prefetch
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -26,7 +24,7 @@ from apps.audit.services import record
 from apps.core.forms import StyledFormMixin
 from apps.core.htmx import changed_response, close_modal_response
 
-from . import otp, services
+from . import lifecycle, otp, selectors, services
 from .forms import (
     ApiTokenForm,
     ConfirmPasswordForm,
@@ -38,12 +36,17 @@ from .forms import (
     UserEditForm,
 )
 from .models import ApiToken
-from .roles import ROLES, SUPERADMIN, is_superadmin, primary_role, role_required
+from .roles import SUPERADMIN, is_superadmin, primary_role, role_required
 from .tokens import set_password_token
 
 
 class StyledPasswordChangeForm(StyledFormMixin, PasswordChangeForm):
-    pass
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The same rules as one line of field help, instead of the validators' HTML list (which broke out of it).
+        self.fields["new_password1"].help_text = " ".join(
+            password_validation.password_validators_help_texts()
+        )
 
 
 class StyledSetPasswordForm(StyledFormMixin, SetPasswordForm):
@@ -135,14 +138,20 @@ def otp_setup(request):
             messages.success(request, "Two-factor authentication is on.")
             return HttpResponseRedirect(_next_url(request))
         form.add_error("token", "That code did not match. Scan the QR code again and enter the current code.")
+    required = otp.otp_required(user)
     context = {
         "form": form,
         "qr_svg": otp.qr_svg(device),
         "secret": otp.base32_secret(device),
-        "required": otp.otp_required(user),
+        "required": required,
         "next": _next_url(request, default=""),
     }
-    return render(request, "accounts/otp_setup.html", context)
+    if required and not user.is_verified():
+        # The sign-in step: the role requires a second factor, so nothing else opens until it is set up.
+        return render(request, "accounts/otp_setup.html", context)
+    # Chosen from Account & security: set-up opens in that shell, under Two-step sign-in.
+    context.update(section="two_step", role=primary_role(user))
+    return render(request, "accounts/account_otp_setup.html", context)
 
 
 @require_POST
@@ -202,11 +211,22 @@ def forgot_password(request):
     return render(request, "accounts/forgot_password.html", {"form": form})
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
-def account(request):
+# Account & security: one URL per section (the Settings layout), sections "profile", "password" and "two_step", each
+# rendered from accounts/account_<section>.html. Each section's form posts to its own URL with the same ``action``
+# values as before, and every section URL still accepts every action, so a form posted to /account/ behaves exactly as
+# it always has. A form that does not validate comes back in its own section.
+
+
+def _section_of(action, default):
+    if action == "reset_2fa":
+        return "two_step"
+    return action if action in ("profile", "password") else default
+
+
+def _account_section(request, section):
     user = request.user
     action = request.POST.get("action") if request.method == "POST" else None
+    section = _section_of(action, section)
     profile_form = ProfileForm(request.POST if action == "profile" else None, instance=user)
     password_form = StyledPasswordChangeForm(user, request.POST if action == "password" else None)
     reset_form = ConfirmPasswordForm(user, request.POST if action == "reset_2fa" else None)
@@ -219,7 +239,7 @@ def account(request):
         update_session_auth_hash(request, password_form.user)
         record("auth.password_changed", request=request, entity=user, summary="Password changed")
         messages.success(request, "Password changed.")
-        return redirect("accounts:account")
+        return redirect("accounts:account_password")
     if action == "reset_2fa" and reset_form.is_valid():
         TOTPDevice.objects.filter(user=user).delete()
         record("auth.mfa_reset", request=request, entity=user, summary="Authenticator removed")
@@ -227,6 +247,7 @@ def account(request):
         messages.info(request, "Your authenticator was removed. Sign in again to enrol a new one.")
         return redirect("accounts:login")
     context = {
+        "section": section,
         "profile_form": profile_form,
         "password_form": password_form,
         "reset_form": reset_form,
@@ -234,7 +255,25 @@ def account(request):
         "otp_required": otp.otp_required(user),
         "role": primary_role(user),
     }
-    return render(request, "accounts/account.html", context)
+    return render(request, f"accounts/account_{section}.html", context)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def account(request):
+    return _account_section(request, "profile")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def account_password(request):
+    return _account_section(request, "password")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def account_two_step(request):
+    return _account_section(request, "two_step")
 
 
 # --- Settings: users & roles -------------------------------------------------------------------
@@ -249,10 +288,83 @@ def settings_index(request):
 
 @role_required(SUPERADMIN)
 def settings_users(request):
-    User = get_user_model()
-    users = User.objects.prefetch_related(Prefetch("groups", queryset=Group.objects.filter(name__in=ROLES)))
-    rows = [{"user": user, "role": primary_role(user)} for user in users]
-    return render(request, "settings/users.html", {"rows": rows, "tab": "users"})
+    rows = selectors.staff_rows(request.user)
+    context = {
+        "rows": rows,
+        "tab": "users",
+        "users_view": "staff",
+        "staff_count": len(rows),
+        "customer_count": selectors.customer_count(),
+        "refusal": _refusal(request),
+    }
+    return render(request, "settings/users.html", context)
+
+
+def _refusal(request) -> dict | None:
+    """After a refused Suspend or Delete (``?refused=<id>&action=``): why, recomputed now, and whether
+    suspending is the way forward."""
+    action = request.GET.get("action", "")
+    pk = request.GET.get("refused", "")
+    if action not in ("suspend", "delete") or not pk.isdigit():
+        return None
+    target = selectors.staff_accounts().filter(pk=int(pk)).first()
+    if target is None:
+        return None
+    reasons = lifecycle.refusal(target, request.user, action)
+    if not reasons:
+        return None
+    return {
+        "target": target,
+        "action": action,
+        "reasons": reasons,
+        "offer_suspend": action == "delete"
+        and target.is_active
+        and lifecycle.can_suspend(target, request.user),
+    }
+
+
+STAFF_ACTIONS = ("suspend", "reactivate", "reset_2fa", "send_link", "delete")
+
+
+@role_required(SUPERADMIN)
+@require_POST
+def user_action(request, pk, action):
+    """Row actions on a staff account. Every rule lives in ``lifecycle``; a refused Suspend or Delete comes back
+    to the list with the reasons and, for Delete, the offer to suspend instead."""
+    if action not in STAFF_ACTIONS:
+        raise Http404
+    target = get_object_or_404(selectors.staff_accounts(), pk=pk)
+    name = target.get_full_name()
+    users_url = reverse("accounts:settings_users")
+    try:
+        if action == "suspend":
+            changed = lifecycle.suspend_user(target, request.user, request=request)
+            message = (
+                f"{name} is suspended. Their sessions and API tokens stopped working."
+                if changed
+                else f"{name} was already suspended."
+            )
+        elif action == "reactivate":
+            lifecycle.reactivate_user(target, request.user, request=request)
+            message = f"{name} can sign in again. Earlier API tokens stay revoked."
+        elif action == "reset_2fa":
+            lifecycle.reset_two_step(target, request.user, request=request)
+            message = (
+                f"Two-step sign-in reset for {name}. They set up a new authenticator at their next sign-in."
+            )
+        elif action == "send_link":
+            lifecycle.send_password_link(target, request.user, request=request)
+            message = f"A set-password link was emailed to {target.email}. It works once, for 30 minutes."
+        else:
+            lifecycle.delete_user(target, request.user, request=request)
+            message = f"{name}'s account was deleted. The audit trail keeps its history."
+    except ValidationError as exc:
+        if action in ("suspend", "delete"):
+            return HttpResponseRedirect(f"{users_url}?{urlencode({'refused': target.pk, 'action': action})}")
+        messages.error(request, " ".join(exc.messages))
+        return HttpResponseRedirect(users_url)
+    messages.success(request, message)
+    return HttpResponseRedirect(users_url)
 
 
 @role_required(SUPERADMIN)
@@ -293,7 +405,7 @@ def user_create(request):
 @role_required(SUPERADMIN)
 @require_http_methods(["GET", "POST"])
 def user_edit(request, pk):
-    target = get_object_or_404(get_user_model(), pk=pk)
+    target = get_object_or_404(selectors.staff_accounts(), pk=pk)  # customers are managed as portal users
     initial = {
         "full_name": target.full_name,
         "role": primary_role(target) or "",

@@ -1,0 +1,54 @@
+{% extends "portal/base.html" %}
+{% load portal_ui %}
+{% block title %}Files · Vitalos client portal{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div><h1>Files</h1><p class="lede">Documents shared between you and Vitalos, organised by challenge. Every version is kept.</p></div>
+    {% include "portal/_upload_action.html" with where="top" %}
+  </div>
+  {% if not storage_enabled %}
+    <p class="notice notice--warn mb-2" role="note">File storage is not set up yet. You can still record a file, but its contents will not be kept until storage is configured.</p>
+  {% endif %}
+  {% if has_files %}
+    <div class="stack">
+      {% for g in groups %}
+        <section class="card" aria-labelledby="g-{{ g.challenge.pk }}">
+          <h2 id="g-{{ g.challenge.pk }}">{{ g.challenge.title }}</h2>
+          {% if g.files %}
+            <div class="table-wrap mt-1">
+              <table class="table" data-testid="files-table">
+                <thead><tr><th scope="col">File</th><th scope="col">Latest version</th><th scope="col">Status</th><th scope="col">Added</th></tr></thead>
+                <tbody>
+                  {% for f in g.files %}
+                    {% with v=f.shown_versions.0 %}
+                      <tr>
+                        <th scope="row"><a href="{% purl 'file' pk=f.pk %}">{{ f.title }}</a>{% if f.project %}<br><span class="muted small">{{ f.project.name }}</span>{% endif %}</th>
+                        <td>{{ v.original_name }}<br><span class="muted small">v{{ v.number }} · {{ v.size|filesizeformat }}</span></td>
+                        <td>{% badge v.upload_status v.get_upload_status_display %}</td>
+                        <td>{{ f.created_at|date:"j M Y" }}</td>
+                      </tr>
+                    {% endwith %}
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted mt-1">No files for this challenge yet.</p>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty empty--action" data-testid="files-empty">
+      <h2 class="empty__title">No files yet</h2>
+      {% if groups %}
+        <p>Upload a document for Vitalos, or wait for Vitalos to share one with you. Files are organised by challenge.</p>
+      {% else %}
+        <p>Files appear here once a challenge has been shared with you.</p>
+      {% endif %}
+      {# The same action as the page head. When it is refused, the head already shows it disabled with the reason. #}
+      {% if not upload_refusal %}{% include "portal/_upload_action.html" with where="empty" %}{% endif %}
+    </div>
+  {% endif %}
+  {% if upload_form %}{% include "portal/_upload_dialog.html" %}{% endif %}
+{% endblock %}

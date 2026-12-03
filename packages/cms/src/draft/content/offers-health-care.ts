@@ -2,7 +2,7 @@
  * The Health & Care offers (Website Build Pack, revision 2, 25 Oct 2026, Part 2 "Offer pages").
  * The copy is the owner's, word for word: headed sections of points, each with an icon key, a bold
  * title and one supporting line, then a three-question FAQ. Published: Temitope approved all three
- * on 26 Oct 2026 (ADR-046).
+ * on 26 Oct 2026 (ADR-057).
  *
  * The plain-text fields (`audience`, `trigger`, `outputs`, `requirements`, `exclusions`) repeat
  * the same words for search, llms.txt and Relay. Claims the owner had not confirmed were removed

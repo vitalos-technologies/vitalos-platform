@@ -19,4 +19,11 @@ regexes = [
   '''^6f0f6a6e-1b43-4d7e-9a53-0a6f2f6f4f10$''',
   # Placeholder Askbridge site key in the e2e config (public key format, not a credential).
   '''^pk_0123456789abcdef0123456789abcdef$''',
+  # Dummy AI & Data model key in the demonstrator view test that proves a key is never rendered.
+  '''^sk-secret-NEVER-RENDER-123456$''',
+  # sessionStorage key names for the AI & Data guided brief draft and receipt (not credentials).
+  '''^vitalos\.aid\.brief(\.shared)?\.v1$''',
+  # RFC 8291 Appendix A: the published example authentication secret, used by the client portal push test vector
+  # (superadmin/tests/test_portal_push.py). A public test value, not a credential.
+  '''^BTBZMqHH6r4Tts7J_aSIgg$''',
 ]
