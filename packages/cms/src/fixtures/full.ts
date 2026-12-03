@@ -1,6 +1,6 @@
 /**
- * The "full" fixture set: above every publication gate (Work 3 verified case studies, Insights 7
- * with a named author, Labs 2, Industries 2, Careers 1 open role) and with every field populated.
+ * The "full" fixture set: above every publication gate (Work 3 verified case studies, Labs 2,
+ * Industries 2) and with every field populated.
  * Artificial content only; see build.ts.
  */
 import { summaryOf } from "../content/fixture-source";
@@ -13,8 +13,6 @@ import type {
   ContactPageView,
   HomePageView,
   IndustryView,
-  InsightView,
-  JobView,
   LabAssetView,
   LegalPageView,
   OfferView,
@@ -56,7 +54,6 @@ const examplePerson: PersonView = {
   bio: richText("person-1-bio", `Artificial biography paragraph ${L}. Not a real person.`),
   credentials: [{ label: `Example credential ${L}`, evidence: verifiedEvidence }],
   sameAs: [exampleUrl("profile/example-person")],
-  insights: [],
 };
 
 const examplePersonTwo: PersonView = {
@@ -71,7 +68,6 @@ const examplePersonTwo: PersonView = {
   isLeadership: false,
   credentials: [],
   sameAs: [],
-  insights: [],
 };
 
 /* ---------- Case studies ---------- */
@@ -140,41 +136,6 @@ const caseStudyPending: CaseStudyView = {
   industries: [],
 };
 
-/* ---------- Insights ---------- */
-
-const insightFormats = [
-  "insight-article",
-  "executive-briefing",
-  "engineering-note",
-  "research-report",
-  "guide-playbook",
-  "case-study-insight",
-  "webinar-event-recap",
-] as const;
-
-const insights: InsightView[] = insightFormats.map((format, index) => {
-  const n = index + 1;
-  return {
-    id: `fixture-insight-${n}`,
-    slug: `example-insight-${n}`,
-    title: `Example Insight ${n} ${L}`,
-    summary: `An artificial ${format} ${L}.`,
-    seo: seo(`Example Insight ${n}`),
-    updatedAt: `2026-0${n}-15T09:00:00Z`,
-    format,
-    topics: ["ai-agents"],
-    authors: [summaryOf("person", examplePerson)],
-    publishedAt: `2026-0${n}-10`,
-    body: richText(`insight-${n}`, `Artificial article body ${L}. Not real content.`),
-    related: [],
-  };
-});
-const insightSummaries = insights.map((insight) => summaryOf("insight", insight));
-const linkedInsights: InsightView[] = insights.map((insight, index) => ({
-  ...insight,
-  related: insightSummaries.filter((_, other) => other !== index).slice(0, 2),
-}));
-
 /* ---------- Commercial ---------- */
 
 const industryOne: IndustryView = {
@@ -191,7 +152,6 @@ const industryOne: IndustryView = {
   solutions: [],
   offers: [],
   work: [summaryOf("caseStudy", caseStudyOne)],
-  insights: insightSummaries.slice(0, 2),
 };
 
 const industryTwo: IndustryView = {
@@ -208,7 +168,6 @@ const industryTwo: IndustryView = {
   solutions: [],
   offers: [],
   work: [],
-  insights: [],
 };
 
 const offerOne: OfferView = {
@@ -302,7 +261,7 @@ const practiceTwo: PracticeView = {
   work: [],
 };
 
-/* ---------- Labs, trust, careers, legal ---------- */
+/* ---------- Labs, trust, legal ---------- */
 
 const labOne: LabAssetView = {
   id: "fixture-lab-1",
@@ -364,36 +323,6 @@ const trustItems: TrustTopicView[] = trustTopics.map((topic) => ({
   contactEmail: exampleEmail("trust"),
 }));
 
-const jobOpen: JobView = {
-  id: "fixture-job-1",
-  slug: "example-role",
-  title: `Example Role ${L}`,
-  summary: `An artificial open role ${L}.`,
-  seo: seo("Example Role"),
-  updatedAt: "2026-02-10T09:00:00Z",
-  employmentType: "full-time",
-  location: `Example location ${L}`,
-  datePosted: "2026-02-01",
-  validThrough: FIXTURE_FAR_FUTURE,
-  status: "open",
-  applicationUrl: exampleUrl("apply/example-role"),
-  description: richText("job-1", `Artificial role description ${L}.`),
-};
-
-const jobClosed: JobView = {
-  id: "fixture-job-2",
-  slug: "example-closed-role",
-  title: `Example Closed Role ${L}`,
-  summary: `An artificial closed role ${L}.`,
-  seo: seo("Example Closed Role"),
-  updatedAt: "2026-02-11T09:00:00Z",
-  employmentType: "contract",
-  location: `Example location ${L}`,
-  datePosted: "2025-11-01",
-  validThrough: "2026-01-01",
-  status: "closed",
-};
-
 const legalPages: LegalPageView[] = (
   ["privacy", "cookies", "terms", "acceptable-use"] as const
 ).map((slug) => ({
@@ -408,7 +337,7 @@ const legalPages: LegalPageView[] = (
 
 /* ---------- Relations that point back ---------- */
 
-const people: PersonView[] = [{ ...examplePerson, insights: insightSummaries }, examplePersonTwo];
+const people: PersonView[] = [examplePerson, examplePersonTwo];
 
 const caseStudies: CaseStudyView[] = [
   {
@@ -467,7 +396,6 @@ const home: HomePageView = {
   selectedWork: [summaryOf("caseStudy", caseStudyOne), summaryOf("caseStudy", caseStudyTwo)],
   industries: [summaryOf("industry", industryOne), summaryOf("industry", industryTwo)],
   labs: [summaryOf("labAsset", labOne), summaryOf("labAsset", labTwo)],
-  insights: insightSummaries.slice(0, 3),
   finalCta: { label: `Talk about example work ${L}`, href: "/contact", intent: "general" },
 };
 
@@ -494,11 +422,9 @@ export const fullFixtureSet: FixtureSet = {
     offer: [offerOne, offerTwo],
     industry: [industryOne, industryTwo],
     caseStudy: caseStudies,
-    insight: linkedInsights,
     person: people,
     labAsset: [labOne, labTwo],
     trustItem: trustItems,
-    job: [jobOpen, jobClosed],
     legalPage: legalPages,
   },
 };

@@ -58,10 +58,11 @@ describe("gate decisions", () => {
 
   it("maps document kinds to gates", () => {
     expect(gateForKind("caseStudy")).toBe("work");
-    expect(gateForKind("insight")).toBe("insights");
     expect(gateForKind("labAsset")).toBe("labs");
     expect(gateForKind("industry")).toBe("industries");
-    expect(gateForKind("job")).toBe("careers");
+    // Insights and Careers have no repo kinds (ADR-039); the Super Admin opens them.
+    expect(gateForKind("insight")).toBeUndefined();
+    expect(gateForKind("job")).toBeUndefined();
     expect(gateForKind("practice")).toBeUndefined();
     expect(gateForKind("constructor")).toBeUndefined();
   });

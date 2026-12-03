@@ -68,7 +68,6 @@ describe("fixture set contents", () => {
     expect(docs.caseStudy.some((study) => study.clientDisplay === "named")).toBe(true);
     expect(docs.caseStudy.some((study) => study.evidence.status === "pending")).toBe(true);
     expect(docs.labAsset.some((lab) => lab.repoUrl !== undefined)).toBe(true);
-    expect(docs.job.some((job) => job.status === "closed")).toBe(true);
     expect(docs.trustItem).toHaveLength(8);
     expect(docs.legalPage).toHaveLength(4);
     expect(Object.keys(fullFixtureSet.routePages)).toHaveLength(13);

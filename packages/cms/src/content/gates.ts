@@ -33,14 +33,12 @@ export interface PublicationGates {
   open: Readonly<Record<GateKey, boolean>>;
 }
 
-export type GatedDocKind = "caseStudy" | "insight" | "labAsset" | "industry" | "job";
+export type GatedDocKind = "caseStudy" | "labAsset" | "industry";
 
 const gateByKind: Readonly<Record<GatedDocKind, GateKey>> = {
   caseStudy: "work",
-  insight: "insights",
   labAsset: "labs",
   industry: "industries",
-  job: "careers",
 };
 
 /** Gate that governs a document kind, or undefined when the kind is ungated. */

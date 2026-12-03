@@ -29,7 +29,6 @@ const emptyHome: HomePageView = {
   selectedWork: [],
   industries: [],
   labs: [],
-  insights: [],
 };
 
 const contentHome = Home.parse(contentHomeFixture);

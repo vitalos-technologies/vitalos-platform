@@ -168,11 +168,6 @@ export interface CaseStudySummary extends SummaryBase {
   clientLabel?: string;
   kind?: CaseStudyKind;
 }
-export interface InsightSummary extends SummaryBase {
-  format: string;
-  publishedAt: IsoDate;
-  authors: readonly PersonSummary[];
-}
 export interface PersonSummary extends SummaryBase {
   role?: string;
   portrait?: ImageView;
@@ -186,10 +181,6 @@ export interface TrustTopicSummary {
   topic: TrustTopic;
   title: string;
   summary?: string;
-}
-export interface JobSummary extends SummaryBase {
-  location?: string;
-  employmentType?: string;
 }
 export interface LegalPageSummary {
   id: string;
@@ -278,7 +269,6 @@ export interface IndustryView extends DocBase {
   solutions: readonly SolutionSummary[];
   offers: readonly OfferSummary[];
   work: readonly CaseStudySummary[];
-  insights: readonly InsightSummary[];
   cta?: CtaView;
   /**
    * The industry's lead page (Website Build Pack, 25 Oct 2026). When present it replaces the
@@ -417,16 +407,6 @@ export interface CaseStudyView extends DocBase {
   industries: readonly IndustrySummary[];
 }
 
-export interface InsightView extends DocBase {
-  format: string;
-  topics: readonly string[];
-  /** At least one named author (Stage 10 §18). */
-  authors: readonly PersonSummary[];
-  publishedAt: IsoDate;
-  body: RichText;
-  related: readonly InsightSummary[];
-}
-
 export interface PersonView extends DocBase {
   name: string;
   role?: string;
@@ -436,7 +416,6 @@ export interface PersonView extends DocBase {
   credentials: readonly { label: string; evidence: EvidenceView }[];
   /** Verified profile links only. */
   sameAs: readonly string[];
-  insights: readonly InsightSummary[];
 }
 
 export interface LabAssetView extends DocBase {
@@ -469,16 +448,6 @@ export interface TrustTopicView {
   }[];
   subprocessors: readonly { name: string; purpose: string; location?: string }[];
   contactEmail?: string;
-}
-
-export interface JobView extends DocBase {
-  employmentType?: string;
-  location?: string;
-  datePosted: IsoDate;
-  validThrough?: IsoDate;
-  status: "open" | "closed";
-  applicationUrl?: string;
-  description?: RichText;
 }
 
 export interface LegalPageView {
@@ -541,7 +510,6 @@ export interface HomePageView {
   selectedWork: readonly CaseStudySummary[];
   industries: readonly IndustrySummary[];
   labs: readonly LabAssetSummary[];
-  insights: readonly InsightSummary[];
   finalCta?: CtaView;
 }
 
@@ -562,11 +530,9 @@ export interface DocViewMap {
   offer: OfferView;
   industry: IndustryView;
   caseStudy: CaseStudyView;
-  insight: InsightView;
   person: PersonView;
   labAsset: LabAssetView;
   trustItem: TrustTopicView;
-  job: JobView;
   legalPage: LegalPageView;
 }
 
@@ -576,11 +542,9 @@ export interface DocSummaryMap {
   offer: OfferSummary;
   industry: IndustrySummary;
   caseStudy: CaseStudySummary;
-  insight: InsightSummary;
   person: PersonSummary;
   labAsset: LabAssetSummary;
   trustItem: TrustTopicSummary;
-  job: JobSummary;
   legalPage: LegalPageSummary;
 }
 

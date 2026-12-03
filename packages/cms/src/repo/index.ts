@@ -2,8 +2,9 @@
 //
 // The approved subset of the drafted editorial content (ADR-025) served as the site's content, with
 // no draft ribbon and allowed in production. It differs from the draft source in four ways:
-//   1. invented placeholder documents (people, insights, case studies, roles) are dropped, so the
-//      publication gates keep Leadership, Insights, Work and Careers closed;
+//   1. invented placeholder documents (people, case studies) are dropped, so the
+//      publication gates keep Leadership and Work closed (Insights and Careers come only from the
+//      Super Admin, ADR-039, and have no repo files);
 //   2. legal pages are only those in `./legal.ts` (the draft skeletons are never served);
 //   3. site settings carry the owner-published company facts (`./settings.ts`);
 //   4. any rich-text block that still holds a bracketed placeholder is dropped (`dropPlaceholders`);
@@ -74,10 +75,8 @@ function buildRepoSet(): FixtureSet {
       offer: withoutPlaceholders(draft.documents.offer),
       industry: withoutPlaceholders(draft.documents.industry),
       caseStudy: withoutPlaceholders(draft.documents.caseStudy),
-      insight: withoutPlaceholders(draft.documents.insight),
       person: withoutPlaceholders(draft.documents.person),
       labAsset: withoutPlaceholders(draft.documents.labAsset),
-      job: withoutPlaceholders(draft.documents.job),
       trustItem: trustItems,
       legalPage: [...approvedLegalPages],
     },

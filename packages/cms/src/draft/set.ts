@@ -9,8 +9,6 @@ import type {
   CaseStudyView,
   HomePageView,
   IndustryView,
-  InsightView,
-  JobView,
   OfferView,
   PersonView,
   PracticeView,
@@ -21,8 +19,6 @@ import type { RoutePageKey } from "../routes";
 import { isUnpublished } from "../content/types";
 import type { PublishStatus } from "../content/types";
 import { caseStudyDrafts } from "./content/work";
-import { jobDrafts } from "./content/careers";
-import { insightDrafts } from "./content/insights";
 import { personDrafts, personId } from "./content/people";
 import { industryDrafts } from "./content/industries";
 import type { IndustryDraft } from "./content/industries";
@@ -71,13 +67,6 @@ function strip<D extends { provenance: DraftProvenance }>(draft: D): Omit<D, "pr
   const rest: Record<string, unknown> = { ...draft };
   delete rest["provenance"];
   return rest as Omit<D, "provenance">;
-}
-
-/** A copy of `value` without the named keys. */
-function omit<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
-  const rest: Partial<T> = { ...value };
-  for (const key of keys) delete rest[key];
-  return rest as Omit<T, K>;
 }
 
 export function buildDraftContentSet(): DraftContentSet {
@@ -155,7 +144,6 @@ export function buildDraftContentSet(): DraftContentSet {
     solutions: [],
     offers: [],
     work: [],
-    insights: [],
   });
 
   const practiceSummary = new Map(
@@ -197,38 +185,12 @@ export function buildDraftContentSet(): DraftContentSet {
     offers: pick(offerSummary, inOrder(offerOrder, d.offers)),
   }));
 
-  /* Placeholder personas, insights, case studies and role (owner directive of 11 October 2026). */
+  /* Placeholder personas and case studies (owner directive of 11 October 2026). */
   const personBase = (d: (typeof personDrafts)[number]): PersonView => ({
     ...strip(d),
     id: personId(d.slug),
-    insights: [],
   });
-  const personSummary = new Map(
-    personDrafts.map((d) => [d.slug, summaryOf("person", personBase(d))]),
-  );
-  const insightBase = (d: (typeof insightDrafts)[number]): InsightView => {
-    const rest = omit(strip(d), "authors", "related");
-    return {
-      ...rest,
-      id: draftId("insight", d.slug),
-      authors: pick(personSummary, d.authors),
-      related: [],
-    };
-  };
-  const insightSummary = new Map(
-    insightDrafts.map((d) => [d.slug, summaryOf("insight", insightBase(d))]),
-  );
-  const insights: InsightView[] = insightDrafts.map((d) => ({
-    ...insightBase(d),
-    related: pick(insightSummary, d.related),
-  }));
-  const people: PersonView[] = personDrafts.map((d) => ({
-    ...personBase(d),
-    insights: pick(
-      insightSummary,
-      insightDrafts.filter((i) => i.authors.includes(d.slug)).map((i) => i.slug),
-    ),
-  }));
+  const people: PersonView[] = personDrafts.map((d) => personBase(d));
   const caseStudies: CaseStudyView[] = caseStudyDrafts.map((d) => {
     const { offers: offerSlugs, ...rest } = strip(d);
     return {
@@ -263,10 +225,6 @@ export function buildDraftContentSet(): DraftContentSet {
       )
       .map((study) => summaryOf("caseStudy", study)),
   }));
-  const jobs: JobView[] = jobDrafts.map((d) => {
-    return { ...omit(strip(d), "practice"), id: draftId("job", d.slug) };
-  });
-
   const trustItems = trustDrafts.map((d) => d.view);
   const labAssets = labDrafts.map((d) => d.view);
   const legalPages = legalDrafts.map((d) => d.view);
@@ -283,7 +241,6 @@ export function buildDraftContentSet(): DraftContentSet {
     industries: pick(industrySummary, industryOrder),
     // Stage 9 §20: one or two technical proof assets.
     labs: labAssets.slice(0, 2).map((lab) => summaryOf("labAsset", lab)),
-    insights: [],
     finalCta: cta(ctas.primary, "general"),
   };
 
@@ -302,11 +259,7 @@ export function buildDraftContentSet(): DraftContentSet {
     return published.length > 0 && published.every((doc) => doc.placeholder === true);
   };
   const placeholderNoindexRoutes: RoutePageKey[] = [];
-  for (const [key, list] of [
-    ["work", caseStudies],
-    ["insights", insights],
-    ["careers", jobs],
-  ] as const) {
+  for (const [key, list] of [["work", caseStudies]] as const) {
     const page = routePages[key];
     if (page && onlyPlaceholders(list)) {
       (routePages as Record<string, RoutePageViewFor<RoutePageKey>>)[key] = {
@@ -336,9 +289,7 @@ export function buildDraftContentSet(): DraftContentSet {
   labDrafts.forEach((d) => record(d.view.id, d.provenance));
   legalDrafts.forEach((d) => record(d.view.id, d.provenance));
   personDrafts.forEach((d) => record(personId(d.slug), d.provenance));
-  insightDrafts.forEach((d) => record(draftId("insight", d.slug), d.provenance));
   caseStudyDrafts.forEach((d) => record(draftId("caseStudy", d.slug), d.provenance));
-  jobDrafts.forEach((d) => record(draftId("job", d.slug), d.provenance));
 
   return {
     set: {
@@ -352,11 +303,9 @@ export function buildDraftContentSet(): DraftContentSet {
         offer: offersWithWork,
         industry: industriesWithWork,
         caseStudy: caseStudies,
-        insight: insights,
         person: people,
         labAsset: labAssets,
         trustItem: trustItems,
-        job: jobs,
         legalPage: legalPages,
       },
     },

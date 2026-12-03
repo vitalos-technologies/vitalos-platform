@@ -339,7 +339,7 @@ Where Amendment 1 conflicts with sections 1–8, the amendment wins; everything 
 - **No** `content`, `careers` or `sync` schemas in the website's Supabase. This job does not touch the website's database at all.
 - The website never reads the admin's database and never writes content. The two apps talk only over signed HTTP, as Enquiries does. Reuse the Enquiries signing scheme and helpers on both sides, with **one key per direction and purpose** (read, revalidate, render, preview, careers submission), so each can be rotated or revoked on its own. If the scheme covers only POST, extend it to sign the method, the path with query string, a timestamp and a body hash.
 - Email: reuse the admin's existing sending (as Enquiries notifications do). If no sender is verified, store emails in an admin email log and send only to `@vitalos.co.uk`.
-- Insights or Careers content that currently lives in repo files (ADR-028) is imported into the admin as drafts (A7). The website stops reading those files for Insights and Careers once the admin is the source. Do not delete the files.
+- Insights or Careers content that currently lives in repo files (ADR-028) is imported into the admin as drafts (A7). The website stops reading those files for Insights and Careers once the admin is the source. The files have since been deleted (issue #49, 3 Dec 2026).
 
 ### A2. Contract instead of shared TypeScript
 
