@@ -10,11 +10,9 @@ const kinds: DocKind[] = [
   "offer",
   "industry",
   "caseStudy",
-  "insight",
   "person",
   "labAsset",
   "trustItem",
-  "job",
   "legalPage",
 ];
 

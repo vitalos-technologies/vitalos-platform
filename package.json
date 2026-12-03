@@ -39,7 +39,6 @@
     "check:turbo-env": "node tooling/scripts/check-turbo-env.mjs",
     "check:security": "node tooling/scripts/check-secrets.mjs && corepack pnpm audit --audit-level high",
     "content:types": "corepack pnpm --filter @vitalos/web exec node scripts/content-types.mjs",
-    "content:export-repo": "corepack pnpm --filter @vitalos/web exec node --import ./scripts/ts-resolve.mjs scripts/export-repo-content.mjs",
     "content:types:check": "corepack pnpm --filter @vitalos/web exec node scripts/content-types.mjs --check",
     "check": "corepack pnpm format:check && corepack pnpm check:raw-colours && corepack pnpm check:turbo-env && corepack pnpm content:types:check && corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test && corepack pnpm check:boundaries",
     "relay:load": "corepack pnpm --filter @vitalos/relay-knowledge load",

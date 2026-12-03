@@ -1,25 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateGates } from "./gates";
-import { isJobOpenOn, labTypeSitemapEntries } from "./sitemap-rules";
-
-describe("isJobOpenOn", () => {
-  const today = "2026-10-10";
-  it("requires status open", () => {
-    expect(isJobOpenOn({ status: "open" }, today)).toBe(true);
-    expect(isJobOpenOn({ status: "closed" }, today)).toBe(false);
-    expect(isJobOpenOn({ status: "draft" }, today)).toBe(false);
-    expect(isJobOpenOn({}, today)).toBe(false);
-  });
-
-  it("treats the closing date as inclusive and compares calendar days only", () => {
-    expect(isJobOpenOn({ status: "open", validThrough: "2026-10-11" }, today)).toBe(true);
-    expect(isJobOpenOn({ status: "open", validThrough: "2026-10-10" }, today)).toBe(true);
-    expect(isJobOpenOn({ status: "open", validThrough: "2026-10-10T00:00:00Z" }, today)).toBe(true);
-    expect(isJobOpenOn({ status: "open", validThrough: "2026-10-09" }, today)).toBe(false);
-    expect(isJobOpenOn({ status: "open", validThrough: null }, today)).toBe(true);
-    expect(isJobOpenOn({ status: "open", validThrough: "" }, today)).toBe(true);
-  });
-});
+import { labTypeSitemapEntries } from "./sitemap-rules";
 
 describe("labTypeSitemapEntries", () => {
   const assets = [

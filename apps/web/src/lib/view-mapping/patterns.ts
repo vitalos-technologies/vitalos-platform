@@ -14,7 +14,6 @@ import type {
   CaseStudySummary,
   DocKind,
   ImageView,
-  InsightSummary,
   LabAssetSummary,
   OfferSummary,
   OutcomeMetricView,
@@ -130,7 +129,6 @@ const linkCardKinds: Partial<Record<DocKind, LinkCardKind>> = {
   practice: "practice",
   solution: "solution",
   caseStudy: "case-study",
-  insight: "insight",
   labAsset: "lab",
 };
 
@@ -184,15 +182,6 @@ export function labAssetPresentation(summary: LabAssetSummary): {
   };
 }
 
-/** Insight eyebrow: the format as authored (an enum key from the CMS). */
-export function insightEyebrow(summary: InsightSummary): string | undefined {
-  const format = summary.format.trim();
-  if (!format) return undefined;
-  // Content stores formats as kebab-case keys ("executive-briefing"); show them as words.
-  const words = format.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** A sourced metric as an outcome stat. Unsourced or unverified ones are filtered by the pattern. */
 export function toOutcomeStat(metric: OutcomeMetricView): OutcomeStatItem {
   return {
@@ -228,20 +217,6 @@ export function toProofStripItems(
       evidence: { status: item.evidence.status },
     }));
   return isNonEmpty(items) ? items : undefined;
-}
-
-/** Article row: format as eyebrow, author names as plain text (the row is one link), date. */
-export function toArticleRow(
-  summary: InsightSummary,
-  options: MapOptions = {},
-): ArticleRowProps | null {
-  const row = toRow("insight", summary, { eyebrow: insightEyebrow(summary), ...options });
-  if (!row) return null;
-  return {
-    ...row,
-    authors: summary.authors.map((author) => ({ name: author.title })),
-    publishedAt: summary.publishedAt,
-  };
 }
 
 /** Person card: the profile link, role and portrait (only an approved, renderable one). */

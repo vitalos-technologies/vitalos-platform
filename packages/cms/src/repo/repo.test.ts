@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeContentSourceContract } from "../content/testing/contract";
 import { createRepoContentSource, dropPlaceholders, repoContent } from "./index";
 
-const NOW = () => new Date("2026-10-12T12:00:00Z");
-const source = () => createRepoContentSource({ now: NOW });
+const source = () => createRepoContentSource();
 
 describeContentSourceContract("Repo content", source);
 
@@ -33,9 +32,9 @@ describe("repo content hygiene", () => {
     expect(hits).toEqual([]);
   });
 
-  it("contains no invented people, insights, case studies or roles", async () => {
+  it("contains no invented people or case studies", async () => {
     const s = source();
-    for (const kind of ["person", "insight", "caseStudy", "job"] as const) {
+    for (const kind of ["person", "caseStudy"] as const) {
       expect(await s.listSummaries(kind), kind).toEqual([]);
     }
     const chrome = await s.getSiteChrome();

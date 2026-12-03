@@ -7,30 +7,8 @@ import type { PublicationGates } from "./gates";
 import { labTypes, routes } from "../routes";
 import type { SitemapEntry } from "./types";
 
-const datePart = (value: string): string => value.slice(0, 10);
 const nonEmpty = (value: string | null | undefined): string | undefined =>
   typeof value === "string" && value.trim() !== "" ? value : undefined;
-
-/**
- * A job is open only while its `status` is `open` and its closing date (`validThrough`) has not
- * passed. `today` is the injected UTC calendar date (`YYYY-MM-DD`).
- *
- * Closing-date semantics: `validThrough` is inclusive. A role whose `validThrough` is today is
- * still open (it closes at the end of that day), matching the Careers gate count query
- * (`validThrough >= $today`). Only the date part is compared, so an ISO date-time is treated as
- * its calendar day. A role without a closing date stays open while its status is `open`.
- */
-export function isJobOpenOn(
-  job: { status?: string | null | undefined; validThrough?: string | null | undefined },
-  today: string,
-): boolean {
-  if (job.status !== "open") return false;
-  const validThrough = nonEmpty(job.validThrough);
-  return validThrough === undefined || datePart(validThrough) >= today;
-}
-
-/** Closed or expired roles keep their page (marked closed) but are not listed in the sitemap. */
-export const isJobSitemapEligible = isJobOpenOn;
 
 export interface LabAssetSitemapInput {
   labType?: string | null | undefined;
