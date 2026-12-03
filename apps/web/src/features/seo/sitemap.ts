@@ -2,9 +2,12 @@ import type { MetadataRoute } from "next";
 import { faqGroups } from "../faq/faq-groups";
 import {
   absoluteUrl,
+  aiDataSitemapPaths,
   gateForKind,
   hrefForRoutePage,
   isSitemapEligible,
+  productPath,
+  products,
   routePageKeys,
   routes,
 } from "@vitalos/cms";
@@ -36,6 +39,11 @@ export interface SitemapInput {
   routePages: ReadonlySet<RoutePageKey>;
   /** The FAQ page has questions (features/faq). */
   hasFaq?: boolean | undefined;
+  /**
+   * List the Vitalos AI & Data pages (code-authored, ungated; AID-002). `loadSitemap` sets it
+   * while the site has a home page, so an empty content source still yields an empty sitemap.
+   */
+  aiData?: boolean | undefined;
   /** Document and route entries from `ContentSource.getSitemapEntries()`. */
   entries: readonly SitemapEntry[];
 }
@@ -63,7 +71,12 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
     add(hrefForRoutePage(key));
   }
 
+  // Each product page, while its index is listed (the products live in @vitalos/cms, not the source).
+  if (input.routePages.has("products")) for (const product of products) add(productPath(product));
+
   if (input.hasFaq) add(routes.faq());
+
+  if (input.aiData) for (const path of aiDataSitemapPaths) add(path);
 
   for (const entry of input.entries) {
     if (!cleanPath(entry.path) || manifestEntryForPath(entry.path) === undefined) continue;
@@ -95,6 +108,7 @@ export async function loadSitemap(
     gates,
     hasHome: home !== null,
     hasFaq: faq.length > 0,
+    aiData: home !== null,
     // A route page marked noindex (for example a section index whose only content is placeholder
     // content, ADR-025) is not listed.
     routePages: new Set(

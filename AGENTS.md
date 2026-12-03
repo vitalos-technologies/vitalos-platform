@@ -10,6 +10,12 @@
 - Production changes listed under "Pre-authorized production actions" need no approval. Everything else in production follows the stop list in Autonomy.
 - Editorial content lives in the repo (packages/cms/src/repo, ADR-028); PostgreSQL owns operational records; controlled evidence stays out of the public site.
 
+## Email
+
+- Every email renders on the shared layout (`@vitalos/email-layout`, ADR-030; Python mirror `superadmin/apps/mailer/layout.py`). Change the look only in `packages/email-layout`, mirror it in `layout.py` and regenerate the golden fixtures with `vitest run -u`; never hand-edit `superadmin/email-layout/`.
+- Only the mailer modules call a mail API (`tooling/scripts/check-email-senders.mjs`, run in CI): the Super Admin sends through `apps.mailer` (`system.send` for automated mail), the website through its notifier adapter, Relay through `relay-core`'s mailer. A justified exception goes in `tooling/email-senders.allow` with a reason.
+- Automated email carries `Auto-Submitted: auto-generated` and `X-Vitalos-Notification: <kind>` (ADR-046). Test sends go only to `@vitalos.co.uk` addresses. See `docs/email/README.md`.
+
 ## Autonomy
 
 - Finish tasks end to end. Do not hand back setup steps you can do yourself; when one step is blocked, do everything around it and report the exact blocker.
@@ -40,6 +46,14 @@
 - Sending external emails/messages or publishing public content outside the site deploy.
 
 - Subagents running in worktrees have no browser and no `.env.local`. The main session does provider setup and secrets first, then delegates code changes.
+
+## Vitalos AI & Data
+
+- Working record: `docs/ai-data/` (start with `PLAN.md` checkpoint, then `TASKS.md`, `DECISIONS.md`, ADR-052). Update the checkpoint and task register at every stage so another agent can continue without repeating work.
+- Pre-approved for Vitalos's own AI & Data foundation: design, implementation, tests, commits, pull requests, merging once required checks are green, and deploying through the existing `main` paths (website on Vercel, Super Admin workflow). Do not pause to ask for these.
+- Not covered by that approval: acting inside a customer's systems or on customer data (needs the customer's written authorisation, a signed scope and data terms, and the onboarding checklist in `docs/ai-data/commercial/`); contacting prospects, sending proposals, signing or publishing prices or other commercial commitments; new paid services or spend, even within the £1,000 speculative ceiling; using another product's or a client's credentials (AI & Data has its own `AI_DATA_LLM_*` settings).
+- Evidence: never mark a customer-dependent VAD task done without real evidence; label synthetic data and simulated model responses; an offline evaluation is not proof that a live provider works. Do not publish case studies, testimonials, ROI figures or certifications that do not exist.
+- Model calls go only through the `apps.aicore` gateway, which enforces the kill switch and the per-run, daily and monthly caps. Record known spend in the Super Admin (AI & Data › Budget).
 
 ## CI (GitHub Actions, public repo)
 
@@ -87,3 +101,17 @@ The repo is public. Standard GitHub-hosted runners are free, but logs, artifacts
 - Check before running the app: `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:<API port>/rest/v1/`. If it fails, rerun `tunnel`.
 - superadmin: `WEB_PORT=$((8000+n)) DB_PORT=$((5433+n)) docker compose -p superadmin-s$n -f docker-compose.yml -f docker-compose.remote.yml up -d --build`. Slot 0: omit the variables and `-p`. Never plain `docker compose up`.
 - TipSignal's `*_tipsignal` containers (ports 54321-54327) share this VM. Never stop or remove them. Never open ports in the Oracle firewall.
+
+<!-- pulse:start (managed by vitalos-op pulse/kit/install.sh; edit there) -->
+
+## Pulse: every session reports here
+
+This repository reports to Vitalos Pulse through `.pulse/`. Every session and agent follows `.pulse/README.md`:
+
+- **Start** with `.pulse/bin/pulse start "<one line: what you are doing>"`. It creates your session file in `.pulse/sessions/`.
+- **Keep it current** after each major step, when blocked and before you stop (`pulse log`, `next`, `need`, `blocker`, `status`, `done`). Commit it with your work and push your branch at least once per work block, even unfinished.
+- **Update `.pulse/STATUS.md`** when the project's stage, health, next steps, needs or blockers change.
+- **Never put secret values in `.pulse/`**; name the variable instead.
+- **This repository is public.** Nothing in `.pulse/` may hold security findings, internal hosts or IP addresses, email addresses, customer names, spend or unannounced plans; put those in a Pulse note (`create_note`) instead.
+
+<!-- pulse:end -->

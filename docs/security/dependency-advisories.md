@@ -13,3 +13,22 @@ Baseline recorded 2026-10-10: 13 high and 2 critical, counted as pnpm counts the
 | GHSA-vfj7-8cjw-p6xm                      | braces <=3.0.3              | eslint-config-next > @next/eslint-plugin-next > fast-glob@3.3.1 > micromatch > braces (lint time) | high     | Exception via `auditConfig.ignoreGhsas`. Lint time only with repo-controlled globs; nothing ships. No release since 3.0.3. `ignoreGhsas` applies to every path, so a future runtime dependency on braces would also be ignored until review; `tests/integration/audit-exceptions.test.ts` fails if braces appears on any route other than this one. | 2027-01-10        |
 
 Update 12 Oct 2026: removing Sanity (ADR-028) dropped the `sanity > @sanity/cli > @module-federation/dts-plugin` chain, so the `adm-zip` and `undici` overrides and the `@sanity/codegen` braces routes were deleted. Override publish dates (npm): brace-expansion 1.1.21 and 5.0.12 2026-09-14; tinypool 2.1.2 2026-08-23; sharp 0.35.5 2026-09-27; source-map-js 1.2.2 2026-09-30. The last two are younger than two weeks at the time of writing and are the only patched releases.
+
+Update 25 Oct 2026: three high advisories published after the last green `main` run turned `pnpm audit --audit-level high` red with no change to the tree.
+
+| Advisory            | Package                                  | Path                                                                                      | Severity | Resolution                                                                            | Owner review date |
+| ------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------- | ----------------- |
+| GHSA-mrhx-c7xc-m3w5 | zod <4.6.6                               | direct (web, config, validation, relay-core); lighthouse > puppeteer-core > chromium-bidi | high     | Direct pins 4.6.5 → 4.6.6; override `chromium-bidi>zod` to 4.6.6 (it asks for ^4.6.5) | 2027-01-25        |
+| GHSA-xjj6-f33q-929c | undici >=7.18.0 <7.30.1, >=8.0.0 <8.12.2 | vitest > jsdom > undici (test time)                                                       | high     | Overrides `undici@>=7.18.0 <7.30.1` to 7.30.1 and `undici@>=8.0.0 <8.12.2` to 8.12.2  | 2027-01-25        |
+
+Publish dates (npm): zod 4.6.6 2026-10-11; undici 7.30.1 and 8.12.2 2026-10-15 (younger than two weeks; the only patched releases). After this change: 0 high unignored.
+
+Update 28 Oct 2026: GitHub reported six advisories on `main` (moderate and low in npm, plus dev-only pip advisories). None was high in `pnpm audit`, but they are fixed while the tree is open.
+
+| Advisory                                   | Package                 | Path                                                      | Severity     | Resolution                                                                                      | Owner review date |
+| ------------------------------------------ | ----------------------- | --------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- | ----------------- |
+| Incomplete fix of GHSA-6g55-p6wh-862q      | postcss <=8.5.22        | apps/web > @tailwindcss/postcss > postcss (build time)    | moderate     | Override `postcss@<8.5.18` raised to `postcss@<8.5.23` → 8.5.23                                 | 2027-01-28        |
+| Four fast-uri advisories (scheme and host) | fast-uri >=3.0.0 <3.1.9 | lighthouse > ajv-formats > ajv > fast-uri (dev only)      | moderate/low | Override `fast-uri@>=3.0.0 <3.1.9` → 3.1.9                                                      | 2027-01-28        |
+| Six filelock CVEs (CVE-2026-112906 et al.) | filelock 4.1.0 (pip)    | superadmin `requirements-dev.txt` (test and tooling only) | see CVEs     | Pinned to 4.2.1, the first fixed release; `pip-audit --strict -r requirements-dev.txt` is clean | 2027-01-28        |
+
+Publish dates: postcss 8.5.23 2026-07-24; fast-uri 3.1.9 2026-10-19 and filelock 4.2.1 2026-10-17 (younger than two weeks; the first patched releases). After this change `pnpm audit` reports no known vulnerabilities at any level.

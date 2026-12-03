@@ -21,18 +21,26 @@ auditConfig:
 
 overrides:
   js-yaml@<3.15.2: 3.15.2
-  postcss@<8.5.18: 8.5.18
+  # postcss@<8.5.23: incomplete fix of GHSA-6g55-p6wh-862q (28 Oct 2026 audit); @tailwindcss/postcss > postcss.
+  postcss@<8.5.23: 8.5.23
   smol-toml@<1.7.1: 1.7.1
   # motion is pinned exact (ADR-024); its own caret ranges would pull releases younger than two weeks.
-  motion@13.4.4>framer-motion: 13.4.4
-  framer-motion@13.4.4>motion-dom: 13.4.4
-  framer-motion@13.4.4>motion-utils: 13.3.0
-  motion-dom@13.4.4>motion-utils: 13.3.0
+  motion@14.1.0>framer-motion: 14.1.0
+  framer-motion@14.1.0>motion-dom: 14.1.0
+  framer-motion@14.1.0>motion-utils: 14.1.0
+  motion-dom@14.1.0>motion-utils: 14.1.0
   # Advisory fixes (docs/security/dependency-advisories.md). Selectors are as narrow as the chains allow;
   # versions are exact patched releases.
   brace-expansion@<1.1.21: 1.1.21
   brace-expansion@>=5.0.0 <5.0.12: 5.0.12
   source-map-js@<1.2.2: 1.2.2
+  # GHSA-xjj6-f33q-929c (25 Oct 2026): jsdom > undici, both majors in the tree.
+  undici@>=7.18.0 <7.30.1: 7.30.1
+  undici@>=8.0.0 <8.12.2: 8.12.2
+  # GHSA-mrhx-c7xc-m3w5 (25 Oct 2026): lighthouse > puppeteer-core > chromium-bidi > zod (^4.6.5).
+  chromium-bidi>zod: 4.6.6
   # Stop-gap: vitest 3 asks for tinypool ^1; the real fix is vitest 4 (follow-up).
   vitest@3>tinypool: 2.1.2
+  # fast-uri <3.1.9 (four advisories, 28 Oct 2026 audit): lighthouse > ajv-formats > ajv > fast-uri (dev only).
+  fast-uri@>=3.0.0 <3.1.9: 3.1.9
   next>sharp: 0.35.5

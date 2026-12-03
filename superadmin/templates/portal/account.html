@@ -1,0 +1,16 @@
+{% extends "portal/settings_base.html" %}
+{% load portal_ui %}
+{% block title %}Profile · Your account · Vitalos client portal{% endblock %}
+{% block settings %}
+  <section class="card" aria-labelledby="profile-title" data-testid="settings-profile">
+    <h2 id="profile-title">Profile</h2>
+    <p class="settings__intro">Who you are in the portal. Vitalos manages your role; ask them if it needs to change.</p>
+    <dl class="kv settings__kv">
+      <dt>Name</dt><dd>{{ member.user.full_name|default:"Not set" }}</dd>
+      <dt>Email</dt><dd>{{ member.user.email }}</dd>
+      <dt>Organisation</dt><dd>{{ organisation.name }}</dd>
+      <dt>Your role</dt><dd>{{ member.get_role_display }}</dd>
+    </dl>
+    <p class="help mt-1">{% if member.role == "viewer" %}Read-only.{% elif member.role == "contributor" %}You can comment, answer questions, upload files and request changes.{% elif member.role == "approver" %}You can also approve, or request changes to, a specific deliverable version.{% else %}You can also record contractual acceptance as an authorised signatory.{% endif %}</p>
+  </section>
+{% endblock %}

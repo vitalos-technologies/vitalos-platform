@@ -52,6 +52,15 @@ export const FIXTURE_TEMPLATES: readonly TemplateRoute[] = [
   { name: "contact", path: "/contact", pattern: "/contact" },
   // Served but noindex while the show links are placeholders (owner direction, 16 Oct 2026).
   { name: "podcast", path: "/podcast", pattern: "/podcast", inSitemap: false },
+  { name: "products", path: "/products", pattern: "/products" },
+  // SOB Autofix uses every band the product template has (facts, sections, screens).
+  { name: "product", path: "/products/sob-autofix", pattern: "/products/:slug" },
+  // Vitalos AI & Data (AID-002): code-authored pages, the same under every content source.
+  { name: "ai-data home", path: "/ai-data", pattern: "/ai-data" },
+  { name: "ai-data solutions", path: "/ai-data/solutions", pattern: "/ai-data/solutions" },
+  { name: "ai-data approach", path: "/ai-data/approach", pattern: "/ai-data/approach" },
+  { name: "ai-data demonstrator", path: "/ai-data/demonstrator", pattern: "/ai-data/demonstrator" },
+  { name: "ai-data contact", path: "/ai-data/contact", pattern: "/ai-data/contact" },
 ];
 
 /**
@@ -92,6 +101,15 @@ const DRAFT_TEMPLATES: readonly TemplateRoute[] = [
   { name: "trust topic", path: "/trust/security", pattern: "/trust/:slug" },
   { name: "legal", path: "/legal/privacy", pattern: "/legal/:slug", inSitemap: false },
   { name: "contact", path: "/contact", pattern: "/contact" },
+  { name: "products", path: "/products", pattern: "/products" },
+  // SOB Autofix uses every band the product template has (facts, sections, screens).
+  { name: "product", path: "/products/sob-autofix", pattern: "/products/:slug" },
+  // Vitalos AI & Data (AID-002): code-authored pages, the same under every content source.
+  { name: "ai-data home", path: "/ai-data", pattern: "/ai-data" },
+  { name: "ai-data solutions", path: "/ai-data/solutions", pattern: "/ai-data/solutions" },
+  { name: "ai-data approach", path: "/ai-data/approach", pattern: "/ai-data/approach" },
+  { name: "ai-data demonstrator", path: "/ai-data/demonstrator", pattern: "/ai-data/demonstrator" },
+  { name: "ai-data contact", path: "/ai-data/contact", pattern: "/ai-data/contact" },
 ];
 
 /** The templates of the content source under test (see tests/support/content-source.ts). */

@@ -303,6 +303,7 @@ describe("buildSitemap", () => {
     "trust",
     "careers",
     "contact",
+    "products",
   ]);
   const entries: SitemapEntry[] = [
     { path: "/what-we-do/consulting", kind: "practice", lastModified: "2026-02-01T00:00:00Z" },
@@ -359,6 +360,19 @@ describe("buildSitemap", () => {
     expect(list).toContain("https://www.example.invalid/trust/security");
   });
 
+  it("lists /products and each product page while the Products route page exists", () => {
+    const listed = urls(
+      buildSitemap({ siteUrl, gates: closedGates, hasHome: true, routePages: all, entries }),
+    );
+    expect(listed).toContain("https://www.example.invalid/products");
+    expect(listed).toContain("https://www.example.invalid/products/fauward");
+    const without = new Set([...all].filter((key) => key !== "products"));
+    const unlisted = urls(
+      buildSitemap({ siteUrl, gates: closedGates, hasHome: true, routePages: without, entries }),
+    );
+    expect(unlisted.some((url) => url.includes("/products"))).toBe(false);
+  });
+
   it("opens each gate independently", () => {
     const gates = evaluateGates({ work: 2 });
     const list = urls(buildSitemap({ siteUrl, gates, hasHome: true, routePages: all, entries }));
@@ -400,6 +414,28 @@ describe("buildSitemap", () => {
     expect(urls(onlyHome)).toEqual(["https://www.example.invalid/"]);
   });
 
+  it("lists the Vitalos AI & Data pages when asked, never the thank-you receipt", () => {
+    const list = urls(
+      buildSitemap({
+        siteUrl,
+        gates: closedGates,
+        hasHome: true,
+        routePages: new Set(),
+        entries: [],
+        aiData: true,
+      }),
+    );
+    expect(list).toEqual([
+      "https://www.example.invalid/",
+      "https://www.example.invalid/ai-data",
+      "https://www.example.invalid/ai-data/solutions",
+      "https://www.example.invalid/ai-data/approach",
+      "https://www.example.invalid/ai-data/demonstrator",
+      "https://www.example.invalid/ai-data/contact",
+    ]);
+    expect(list.some((url) => url.includes("thank-you"))).toBe(false);
+  });
+
   it("drops unclean, unknown and duplicate paths", () => {
     const messy: SitemapEntry[] = [
       { path: "/what-we-do/a?x=1", kind: "practice" },
@@ -438,7 +474,11 @@ describe("loadSitemap", () => {
         ),
     });
     const urls = (await loadSitemap(source, production.siteUrl)).map((entry) => entry.url);
-    expect(urls).toEqual(["https://www.example.invalid/", "https://www.example.invalid/about"]);
+    expect(urls.filter((url) => !url.includes("/ai-data"))).toEqual([
+      "https://www.example.invalid/",
+      "https://www.example.invalid/about",
+    ]);
+    expect(urls).toContain("https://www.example.invalid/ai-data");
   });
 
   it("is empty for the empty content source", async () => {
@@ -455,7 +495,7 @@ describe("loadSitemap", () => {
         Promise.resolve([{ path: "/what-we-do/a", kind: "practice" } as const]),
     });
     const urls = (await loadSitemap(source, production.siteUrl)).map((entry) => entry.url);
-    expect(urls).toEqual([
+    expect(urls.filter((url) => !url.includes("/ai-data"))).toEqual([
       "https://www.example.invalid/",
       "https://www.example.invalid/about",
       "https://www.example.invalid/what-we-do/a",

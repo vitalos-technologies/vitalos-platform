@@ -97,3 +97,28 @@ dashboard (Growth & Technology). They are served as WebP at 1200 and 640 px wide
 (`apps/web/src/lib/view-mapping/industry-images.ts`), as decorative backgrounds under a midnight
 gradient. They illustrate the sectors only; they are not clients or case studies and must not be
 captioned or used as if they were.
+
+## Fauward snapshot (owner direction, 17 Oct 2026)
+
+The owner asked for a real snapshot of fauward.com (a Vitalos product) for the Products pages. The dashboard illustration in the fauward.com hero was captured with Playwright on 17 Oct 2026, at 1440x900 and 390x844 (device scale 2). The cookie banner was dismissed with "Essential only" and the chat launcher was hidden. Nothing else was changed. The images were cropped to the slot ratios (21:9, and 5:7 for phones), trimming about 9 px of edge, and saved as AVIF and WebP at full and half width as `apps/web/public/media/products.fauward.hero[.mobile][@1x].{avif,webp}` (slot `products.fauward.hero`). The figures in the illustration (shipments, drivers, revenue, SLA) are the sample data fauward.com itself shows. They are not Vitalos or client results and must not be quoted as such. Recapture when the fauward.com hero changes.
+
+**Update, 19 Oct 2026 (owner direction):** the owner replaced this capture with their own composite of the Fauward tenant portal ("Fauward Tenant Portal Dashboard.png", 1672x941): the operations dashboard in front of the finance and Fauward Go screens. The slot is now 16:9 at that size, saved as AVIF and WebP at full and half width; the phone version (5:7, 672x941) is the dashboard window cropped from it, with nothing else changed. The tenant (Harbourline), people, addresses and figures in it are the portal's sample data, not a client, person or result, and must not be quoted as such.
+
+## SOB Autofix snapshots (owner direction, 17 Oct 2026)
+
+Three public pages of sobautofix.com (a Vitalos product) were captured with Playwright on 17 Oct 2026, at 1440x900 and 390x844 (device scale 2): booking step 1 (`/book`), the homepage and Get a Quote (`/get-a-quote`). Optional cookies were declined with "Essential only". The floating WhatsApp launcher and the focus ring the booking wizard puts on its heading at load were hidden. No registration was entered, and Manage Booking was not opened. Nothing else was changed.
+
+The images were cropped to the slot ratios and saved as AVIF and WebP at full and half width, as `apps/web/public/media/products.sob-autofix.{hero,home,quote}[.mobile][@1x].{avif,webp}`:
+
+- booking: 21:9, with a 5:7 phone version
+- homepage and quote: 16:9, each with a 5:7 phone version
+
+"AB12 CDE" is the site's own placeholder registration, not a real vehicle. The photograph in the homepage hero is SOB Autofix's own. Recapture when those pages change.
+
+**Update, 17 Oct 2026 (product page template):** the homepage and quote captures were retired with the page's "More of the site" band; only the booking snapshot (`products.sob-autofix.hero`) remains. The snapshot of any product can now be recaptured with `pnpm media:product-snapshot` (`docs/content/PRODUCT-PAGE-TEMPLATE.md`); this one with `--url https://sobautofix.com/book --consent "Essential only" --hide 'a[href*="wa.me"]' --top 95 --mobile-top 85`.
+
+## Askbridge snapshot (owner request, 22 Oct 2026)
+
+The homepage of askbridge.vitalos.co.uk (a Vitalos product) was captured on 22 Oct 2026 with `pnpm media:product-snapshot --slug askbridge --url https://askbridge.vitalos.co.uk/ --top 190 --mobile-top 0 --wait 6000`, at 1440x900 and 390x844 (device scale 2) with reduced motion. The site has no cookie banner or chat launcher, so nothing was declined or hidden, and nothing was signed in to or typed. The 21:9 wide crop starts 190 CSS px down so the headline and the example conversation both show; the 5:7 phone version is the top of the page. Files: `apps/web/public/media/products.askbridge.hero[.mobile][@1x].{avif,webp}`.
+
+"Harbour Lettings", "Sam" and the conversation are the site's own fictional example, labelled "Example" on the page. Recapture when the homepage hero changes.

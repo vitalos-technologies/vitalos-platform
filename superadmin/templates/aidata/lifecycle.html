@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load aidata_ui static %}
+{% block title %}{{ info.title }} · AI & Data · Vitalos Super Admin{% endblock %}
+{% block scripts %}<script src="{% static 'js/aidata.js' %}" nonce="{{ csp_nonce }}" defer></script>{% endblock %}
+{% block content %}
+<div class="aid-ws" data-aid-admin>
+  <p class="aid-eyebrow">Vitalos AI &amp; Data</p>
+  <h1 class="mt-1 text-2xl font-semibold text-aid-heading">{{ info.title }}</h1>
+  <p class="aid-muted mt-1 max-w-3xl text-sm">{{ info.summary }}</p>
+  {% include "aidata/_nav.html" with section=section %}
+
+  {% if section == "delivery" %}
+    {% include "aidata/lifecycle/_delivery.html" with d=delivery %}
+  {% elif section == "operations" %}
+    {% include "aidata/lifecycle/_operations.html" with o=operations %}
+  {% else %}
+    <div class="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      {% include "aidata/lifecycle/_needs.html" %}
+      <section aria-labelledby="empty-heading">
+        <h2 id="empty-heading" class="sr-only">Current state</h2>
+        {% if recurring %}
+          <div class="aid-card p-4" data-testid="recurring">
+            <p class="font-semibold text-aid-heading">Repeated sectors in the pipeline</p>
+            <p class="aid-muted text-xs">Counted from real opportunities. This is a signal to investigate, not evidence of a product.</p>
+            <ul class="mt-2 text-sm">{% for row in recurring %}<li>{{ row.label }}: {{ row.count }} opportunities</li>{% endfor %}</ul>
+          </div>
+        {% else %}
+          {% url 'aidata:pipeline' as pipeline_url %}
+          {% include "aidata/components/_empty_state.html" with icon="layers" title="Nothing to show yet" body=info.next action_url=pipeline_url action_label="Open the pipeline" %}
+        {% endif %}
+      </section>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

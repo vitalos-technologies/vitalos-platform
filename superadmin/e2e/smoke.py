@@ -29,6 +29,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from playwright.sync_api import Page, expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 SLUGS = ["consulting", "engineering", "ai-data", "experience", "managed-services", "labs"]
 TABS = {
@@ -257,6 +258,7 @@ class Smoke:
             ("/settings/users/", "14-settings-users"),
             ("/settings/data/", "15-settings-data"),
             ("/api/docs/", "16-api-docs"),
+            ("/products/", "16b-product-pipeline"),
         ]:
             response = self.page.goto(self.url(path))
             self.check(f"{path} returns 200", response is not None and response.status == 200)
@@ -268,7 +270,7 @@ class Smoke:
         expect(self.page.get_by_test_id("bell")).to_be_visible()
 
     def use_template(self) -> None:
-        """Mail > Email templates > Use: fill a detail, see the live preview and the not-ready warning."""
+        """Mail > Email templates > Use: fill a detail, see the live preview, the fallback note and Send."""
         self.page.goto(self.url("/mail/templates/?q=proposal-sent"))
         link = self.page.get_by_test_id("use-template").first
         if link.count() == 0:
@@ -283,16 +285,27 @@ class Smoke:
         self.page.get_by_label("Recipient's first name").fill("Smoke")
         self.wait_htmx()
         expect(self.page.get_by_test_id("empty-variables")).to_be_visible()
-        self.check("Use template preview re-renders and warns about empty details", True)
+        self.check("Use template preview re-renders and lists the empty optional details", True)
         expect(self.page.get_by_test_id("download-eml")).to_be_enabled()
+        expect(self.page.get_by_test_id("send-email")).to_be_enabled()  # not clicked: the smoke sends no mail
         self.shot("17-use-template")
+
+    def confirm_if_asked(self) -> None:
+        """Answer yes in the admin's confirmation dialog (partials/confirm_dialog.html) when it opens."""
+        dialog = self.page.get_by_test_id("confirm-dialog")
+        try:
+            dialog.wait_for(state="visible", timeout=3000)
+        except PlaywrightTimeoutError:
+            return
+        dialog.get_by_test_id("confirm-ok").click()
+        expect(dialog).to_be_hidden()
 
     def cleanup(self, names: dict[str, str], project: str, kpi: str, password: str) -> None:
         def archive_in(tab: str, locator_css: str, label: str) -> None:
             self.page.goto(self.url(f"/s/consulting/?tab={tab}"))
             item = self.page.locator(locator_css, has_text=label).first
-            self.page.once("dialog", lambda dialog: dialog.accept())
             item.get_by_role("button", name=f"Archive {label}").first.click()
+            self.confirm_if_asked()
             self.wait_htmx()
 
         archive_in("projects", "tr[id^=project-]", project)
@@ -304,7 +317,7 @@ class Smoke:
         expect(self.page.get_by_text(names["practice"])).to_have_count(0)
         self.check("smoke records archived (history kept)", True)
         if self.enrolled_secret:
-            self.page.goto(self.url("/account/"))
+            self.page.goto(self.url("/account/two-step/"))
             self.page.get_by_text("Replace authenticator").click()
             self.page.get_by_label("Current password").fill(password)
             self.page.get_by_role("button", name="Remove authenticator and sign out").click()

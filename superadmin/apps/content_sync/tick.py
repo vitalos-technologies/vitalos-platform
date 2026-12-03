@@ -1,5 +1,7 @@
 """The content tick (ADR-042): promote due scheduled posts, close expired roles, deliver pending sync
-events and held-back application alerts, and once a day run retention and purge orphaned uploads.
+events and held-back application alerts, send one paced outreach email when one is due, reconcile Stripe
+payments (billing, at most every 10 minutes, only with a key), and once a day run retention (recruitment and
+client portal delivery records) and purge orphaned uploads.
 
 Run by ``manage.py content_tick`` (``--loop`` every 60 s for local development), by the signed
 ``POST /api/content/v1/tick`` and opportunistically, at most once a minute, in a background thread.
@@ -41,6 +43,12 @@ def next_due_at(now=None):
             at=Min("next_attempt_at")
         )["at"],
     ]
+    try:
+        from apps.outreach.services import next_due as outreach_next_due
+
+        candidates.append(outreach_next_due(now))
+    except Exception:  # noqa: BLE001 - outreach must never stop the content schedule
+        logger.exception("Outreach next-due check failed")
     values = [value for value in candidates if value is not None]
     return min(values) if values else None
 
@@ -66,6 +74,31 @@ def run(now=None) -> dict:
         alerts.flush(now)  # application alert emails held back by the 10-minute window
     except Exception:  # noqa: BLE001 - mail must never stop the tick
         logger.exception("Careers alert flush failed")
+    outreach = 0
+    try:
+        from apps.outreach.services import send_due
+
+        outreach = send_due(now)  # one paced outreach email, when one is due (DECISIONS 124)
+    except Exception:  # noqa: BLE001 - mail must never stop the tick
+        logger.exception("Outreach send failed")
+    try:
+        from apps.aidata import tasks as aidata_tasks
+
+        aidata_tasks.tick(now)  # recover stale AI drafts (expired lease) and run queued ones
+    except Exception:  # noqa: BLE001 - AI & Data must never stop the tick
+        logger.exception("AI & Data task tick failed")
+    try:
+        from apps.billing.services import tick_sync
+
+        tick_sync(now)  # Stripe payments reconciliation, at most every 10 minutes and only with a key
+    except Exception:  # noqa: BLE001 - billing must never stop the tick
+        logger.exception("Billing sync failed")
+    try:
+        from apps.portal.notifications import send_pending
+
+        send_pending(limit=25)  # client portal emails that are due for a bounded retry (ADR-056)
+    except Exception:  # noqa: BLE001 - portal mail must never stop the tick
+        logger.exception("Portal email retry failed")
     state = TickState.load()
     daily = {}
     if _daily_due(state, now):
@@ -89,16 +122,25 @@ def run(now=None) -> dict:
     TickState.objects.filter(pk=state.pk).update(
         last_finished_at=timezone.now(), last_result={**result, **daily}
     )
-    if promoted or closed or delivered:
-        logger.info("Content tick", extra={"promoted": promoted, "closed": closed, "delivered": delivered})
+    if promoted or closed or delivered or outreach:
+        logger.info(
+            "Content tick",
+            extra={"promoted": promoted, "closed": closed, "delivered": delivered, "outreach": outreach},
+        )
     return result
 
 
 def run_daily(now) -> dict:
     """Retention and the upload purge, each on its own: one failing never skips the other."""
     from apps.careers import services as careers_services
+    from apps.portal import retention as portal_retention
 
-    steps = {"retention": careers_services.run_retention, "orphans": careers_services.purge_orphan_uploads}
+    steps = {
+        "retention": careers_services.run_retention,
+        "orphans": careers_services.purge_orphan_uploads,
+        # Client portal delivery records (ADR-056); a dry run until RETENTION_ENFORCE=true, like "retention".
+        "portal_deliveries": portal_retention.run,
+    }
     result = {}
     for name, step in steps.items():
         try:

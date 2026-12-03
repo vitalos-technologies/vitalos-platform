@@ -1,8 +1,12 @@
 """Primary navigation: one definition shared by the sidebar, breadcrumbs and the command palette.
 
-An item either links to a page or, with ``children``, is a dropdown (Mail). Each child has its own
-permission; a dropdown is shown when at least one child is visible. Hiding an item is only a
+An item either links to a page or, with ``children``, is a dropdown (Mail, AI & Data, Billing). Each child has
+its own permission; a dropdown is shown when at least one child is visible. Hiding an item is only a
 convenience: every view enforces its own role on the server.
+
+The Client portal is a child of AI & Data: its staff pages (organisations, members, email delivery and any
+later sub-page under ``/client-portal/``) all highlight that one entry, and their own sections are the tab
+strip in ``portaladmin/_nav.html``.
 """
 
 from collections.abc import Iterator
@@ -24,6 +28,8 @@ class NavItem:
     # Dotted path to ``fn(user) -> bool`` when only some roles may see the item.
     permission: str = ""
     children: tuple["NavItem", ...] = ()
+    # Command palette label when the sidebar label only makes sense under its dropdown ("Overview").
+    palette_label: str = ""
 
     @property
     def url(self) -> str:
@@ -67,6 +73,15 @@ NAV_ITEMS = (
                 ("/mail/templates",),
                 permission="apps.accounts.roles.is_superadmin",
             ),
+            NavItem(
+                "outreach",
+                "Outreach",
+                "outreach:home",
+                "send",
+                "Operate",
+                ("/mail/outreach",),
+                permission="apps.accounts.roles.is_superadmin",
+            ),
         ),
     ),
     NavItem(
@@ -95,6 +110,72 @@ NAV_ITEMS = (
         "Operate",
         ("/relay",),
         permission="apps.relay.selectors.nav_visible",
+    ),
+    NavItem(
+        "products",
+        "Product Pipeline",
+        "products:index",
+        "package",
+        "Operate",
+        ("/products",),
+        permission="apps.products.access.can_view",
+    ),
+    NavItem(
+        "ai_data",
+        "AI & Data",
+        "",
+        "sparkles",
+        "Operate",
+        (),
+        children=(
+            NavItem(
+                "aidata",
+                "Overview",
+                "aidata:overview",
+                "sparkles",
+                "Operate",
+                ("/ai-data",),
+                permission="apps.aidata.selectors.can_access",
+                palette_label="AI & Data overview",
+            ),
+            NavItem(
+                "portal",
+                "Client portal",
+                "portaladmin:home",
+                "building",
+                "Operate",
+                ("/client-portal",),
+                permission="apps.portal.access.staff_can_manage",
+            ),
+        ),
+    ),
+    NavItem(
+        "billing",
+        "Billing",
+        "",
+        "wallet",
+        "Operate",
+        (),
+        children=(
+            NavItem(
+                "invoices",
+                "Invoices",
+                "billing:invoices",
+                "receipt",
+                "Operate",
+                ("/billing/invoices", "/billing/settings"),
+                permission="apps.billing.selectors.can_access",
+            ),
+            NavItem(
+                "payments",
+                "Payments",
+                "billing:payments",
+                "credit-card",
+                "Operate",
+                ("/billing/payments",),
+                permission="apps.billing.selectors.can_access",
+            ),
+        ),
     ),
     NavItem("activity", "Activity", "architecture:activity", "activity", "Operate", ("/activity", "/audit")),
     NavItem("notifications", "Notifications", "notifications:list", "bell", "Operate", ("/notifications",)),

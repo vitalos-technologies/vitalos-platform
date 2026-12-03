@@ -150,6 +150,8 @@ const rawSchema = z.object({
   CONTENT_API_BASE_URL: originUrl.optional(),
   CONTENT_READ_KEY_ID: z.string().regex(keyIdPattern, "must match [a-z0-9-]{1,32}").optional(),
   CONTENT_READ_SECRET: z.string().min(MIN_SECRET_LENGTH).optional(),
+  // Guided-brief assist endpoint origin (server-only). Unset: falls back to CONTENT_API_BASE_URL.
+  BRIEF_ASSIST_BASE_URL: originUrl.optional(),
   CAREERS_SUBMIT_KEY_ID: z.string().regex(keyIdPattern, "must match [a-z0-9-]{1,32}").optional(),
   CAREERS_SUBMIT_SECRET: z.string().min(MIN_SECRET_LENGTH).optional(),
   CONTENT_REVALIDATE_SECRET: keyList.optional(),
@@ -175,6 +177,14 @@ const rawSchema = z.object({
   BING_SITE_VERIFICATION: z
     .string()
     .regex(/^[A-Za-z0-9]{10,64}$/, "must be the token only, not the whole meta tag")
+    .optional(),
+  // ---- Askbridge widget on the public site (ADR-045). Unset: Relay behaves as before. ----
+  ASKBRIDGE_SITE_KEY: z
+    .string()
+    .regex(/^pk_[a-f0-9]{32}$/, "must match pk_ followed by 32 lowercase hex characters")
+    .optional(),
+  ASKBRIDGE_ORIGIN: originUrl
+    .refine((value) => value.startsWith("https://"), { message: "must be an https origin" })
     .optional(),
   // ---- Vitalos Relay (ADR-035 to ADR-038). Off unless RELAY_ENABLED=true. ----
   RELAY_ENABLED: booleanFlag,
@@ -252,7 +262,11 @@ export interface Env {
     bingSiteVerification: string | undefined;
   };
   relay: RelayEnv;
+  /** Askbridge widget (ADR-045). `siteKey` is public by design; `origin` is always https. */
+  askbridge: { siteKey: string | undefined; origin: string };
 }
+
+export const DEFAULT_ASKBRIDGE_ORIGIN = "https://askbridge.vitalos.co.uk";
 
 export interface RelayEnv {
   enabled: boolean;
@@ -311,6 +325,8 @@ export interface ContentEnv {
   uploadOrigin: string | undefined;
   /** Bearer the Cloudflare Worker presents to the tick route (ADR-042), besides CRON_SECRET. */
   tickSecret: string | undefined;
+  /** Origin for the guided-brief assist call (`BRIEF_ASSIST_BASE_URL`, else the content API origin). */
+  briefAssistBaseUrl: string | undefined;
 }
 
 export const DEFAULT_CONTENT_CACHE_TTL_SECONDS = 600;
@@ -432,6 +448,7 @@ function resolve(raw: Raw): { env: Env; siteUrlMissing: boolean } {
         mediaOrigin: raw.CONTENT_MEDIA_HOST,
         uploadOrigin: raw.CAREERS_UPLOAD_HOST,
         tickSecret: raw.CONTENT_TICK_SECRET,
+        briefAssistBaseUrl: raw.BRIEF_ASSIST_BASE_URL ?? raw.CONTENT_API_BASE_URL,
       },
       search: {
         indexNowKey: raw.INDEXNOW_KEY,
@@ -439,6 +456,10 @@ function resolve(raw: Raw): { env: Env; siteUrlMissing: boolean } {
         bingSiteVerification: raw.BING_SITE_VERIFICATION,
       },
       relay: resolveRelay(raw, deployEnv, siteUrl ?? LOCAL_SITE_URL, supabaseConfigured),
+      askbridge: {
+        siteKey: raw.ASKBRIDGE_SITE_KEY,
+        origin: raw.ASKBRIDGE_ORIGIN ?? DEFAULT_ASKBRIDGE_ORIGIN,
+      },
     },
   };
 }

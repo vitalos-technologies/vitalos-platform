@@ -16,7 +16,15 @@ STORAGES = {
     "attachments": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
     "content_media": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
     "careers_cvs": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "portal_files": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
 }
+PORTAL_FILES_STORAGE_ENABLED = True
+PORTAL_HOST = ""  # tests that need a portal host override the setting
+PORTAL_ENABLED = True
+# Push is off unless a test generates a key; no fake push server unless a test starts one.
+PORTAL_PUSH_VAPID_PRIVATE_KEY = ""
+PORTAL_PUSH_SUBJECT = "mailto:support@vitalos.co.uk"
+PORTAL_PUSH_DEV_ORIGINS = []
 ATTACHMENTS_STORAGE_ENABLED = True
 CONTENT_MEDIA_STORAGE_ENABLED = True
 CAREERS_CV_STORAGE_ENABLED = True
@@ -29,7 +37,21 @@ CAREERS_SUBMIT_CLIENT_KEYS = _UNSET
 CONTENT_REVALIDATE_SECRET = _UNSET
 CONTENT_RENDER_SECRET = _UNSET
 CONTENT_PREVIEW_SECRET = _UNSET
+ASKBRIDGE_STATUS_TOKEN = _UNSET
+ASKBRIDGE_STATUS_URL = "https://askbridge.example.test/api/platform/v1/status"
+ASKBRIDGE_SUPERADMIN_URL = "https://askbridge.example.test/superadmin"
+AUTOFIX_STATUS_TOKEN = _UNSET
+AUTOFIX_STATUS_URL = "https://pitline.example.test/superadmin/api/platform/v1/status"
+AUTOFIX_SUPERADMIN_URL = "https://pitline.example.test/superadmin/"
 CONTENT_OPPORTUNISTIC_TICK = False
+AI_DATA_LLM_API_KEY = _UNSET
+AI_DATA_LLM_BASE_URL = _UNSET
+AI_DATA_LLM_MODEL = _UNSET
+AI_DATA_DISABLED = False
+TURNSTILE_SECRET_KEY = _UNSET  # tests that need Turnstile set it (and stub the verification)
+BILLING_STRIPE_SECRET_KEY = _UNSET
+BILLING_STRIPE_WEBHOOK_SECRET = _UNSET
+BILLING_PUBLIC_SITE_URL = "https://vitalos.example"
 LOGGING["handlers"]["console"]["formatter"] = "text"
 LOGGING["root"]["level"] = "WARNING"
 LOGGING["loggers"]["django"]["level"] = "ERROR"

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./enquiry": "./src/enquiry.ts"
+    "./enquiry": "./src/enquiry.ts",
+    "./ai-data-enquiry": "./src/ai-data-enquiry.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
@@ -14,12 +15,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@vitalos/typescript-config": "workspace:*",
-    "eslint": "10.12.0",
+    "eslint": "10.13.0",
     "typescript": "6.0.3",
-    "vitest": "5.0.3"
+    "vitest": "5.0.5"
   }
 }

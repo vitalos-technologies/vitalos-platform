@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ui aidata_ui portal_ui static %}
+{% block title %}{{ opportunity.ref }} · Pipeline · AI & Data · Vitalos Super Admin{% endblock %}
+{% block scripts %}<script src="{% static 'js/aidata.js' %}" nonce="{{ csp_nonce }}" defer></script>{% endblock %}
+{% block main_width %}max-w-[90rem]{% endblock %}
+{% block content %}
+<div class="aid-ws" data-aid-admin>
+  <p class="aid-eyebrow"><a href="{% url 'aidata:pipeline' %}" class="hover:underline">AI &amp; Data / Pipeline</a></p>
+  <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-semibold break-words text-aid-heading">{{ opportunity.title }}</h1>
+      <p class="aid-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span class="font-mono">{{ opportunity.ref }}</span>
+        <span class="{{ opportunity.stage|stage_badge }}" data-testid="stage">{{ opportunity.get_stage_display }}</span>
+        {% if opportunity.organisation %}<span>{{ opportunity.organisation }}</span>{% endif %}
+        {% if opportunity.offer %}<span>· {{ opportunity.get_offer_display }}</span>{% endif %}
+        {% if opportunity.anonymised_at %}<span class="aid-chip aid-chip-warn">Anonymised {{ opportunity.anonymised_at|date:"j M Y" }}</span>{% endif %}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="aid-btn aid-btn-primary" data-dialog-open="assistant-drawer" data-testid="open-assistant">{% aid_icon "spark" %} Assistant</button>
+      {% if opportunity.enquiry %}<a class="aid-btn aid-btn-secondary" href="{{ opportunity.enquiry.get_absolute_url }}" data-testid="source-enquiry">{% aid_icon "inbox" %} Enquiry {{ opportunity.enquiry.ref }}</a>{% endif %}
+      {% if is_superadmin %}
+        <form method="post" action="{% url 'billing:from_opportunity' opportunity.ref %}">
+          {% csrf_token %}<button type="submit" class="aid-btn aid-btn-secondary" data-testid="create-invoice">{% aid_icon "document" %} Create invoice</button>
+        </form>
+      {% endif %}
+      <a class="aid-btn aid-btn-secondary" href="{% url 'aidata:pipeline' %}">All opportunities</a>
+    </div>
+  </div>
+  {% include "aidata/_nav.html" with section="pipeline" %}
+
+  {# Responsibility strip: who, what next, what is blocked, what the customer has to do. #}
+  {% portal_panel opportunity as strip %}
+  <section class="aid-surface mt-4 grid gap-3 p-3 text-sm sm:grid-cols-2 xl:grid-cols-4" aria-label="Responsibility and next steps" data-testid="status-strip">
+    <div><p class="aid-eyebrow">Responsible</p><p class="font-medium">{{ opportunity.owner.email|default:"Unassigned" }}</p></div>
+    <div><p class="aid-eyebrow">Next action</p><p class="font-medium">{{ opportunity.next_action|default:"None set" }}</p>{% if opportunity.next_action_due %}<p class="text-xs {% if opportunity.next_action_due < today %}font-semibold text-aid-error{% else %}aid-muted{% endif %}">{% if opportunity.next_action_due < today %}Overdue, {% endif %}due {{ opportunity.next_action_due|date:"j M Y" }}</p>{% endif %}</div>
+    <div><p class="aid-eyebrow">Blocked</p>
+      {% if proposal_blocked and opportunity.stage == "qualified" %}<p class="font-medium text-aid-error">{{ proposal_blocked.0 }}</p>
+      {% elif brief and brief.state == "failed" or pack and pack.state == "failed" or proposal and proposal.state == "failed" %}<p class="font-medium text-aid-error">An AI task failed. Retry it or continue without AI.</p>
+      {% elif strip.status.blocked %}{% for line in strip.status.blocked %}<p class="font-medium text-aid-error">{{ line }}</p>{% endfor %}
+      {% else %}<p class="font-medium">Nothing is blocking this.</p>{% endif %}</div>
+    <div><p class="aid-eyebrow">Customer needs to</p>
+      {% if strip.status %}{% for line in strip.status.customer_todo %}<p class="font-medium" data-testid="strip-customer">{{ line }}</p>{% empty %}<p class="aid-muted">Nothing is waiting on them.</p>{% endfor %}
+      {% else %}<p class="aid-muted">Not linked to the client portal, so nothing is tracked for the customer.</p>{% endif %}</div>
+  </section>
+
+  <nav class="aid-tabs mt-4" aria-label="Opportunity workspace">
+    {% for key, label, icon_name in tabs %}
+      <a class="aid-tab" href="?tab={{ key }}" {% if tab == key %}aria-current="page"{% endif %}>{% aid_icon icon_name %} {{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="mt-5">
+    {% if tab == "workspace" %}{% include "aidata/tabs/_workspace.html" %}
+    {% elif tab == "discovery" %}{% include "aidata/tabs/_discovery.html" %}
+    {% elif tab == "proposal" %}{% include "aidata/tabs/_proposal.html" %}
+    {% elif tab == "activity" %}{% include "aidata/tabs/_activity.html" %}
+    {% else %}{% include "aidata/tabs/_details.html" %}{% endif %}
+  </div>
+
+  {% include "aidata/components/_assistant.html" with availability=availability %}
+</div>
+{% endblock %}

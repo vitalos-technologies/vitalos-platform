@@ -1,12 +1,18 @@
 name: Super Admin backup
-# Daily logical backup of the Super Admin's database (Supabase by default, or Neon) at 02:00 UTC, kept
-# 7 days as a workflow artifact (free). On Supabase's free plan this is the only backup, and the daily
-# connection also keeps the project from being paused for inactivity. Uses the "backup" environment,
-# which has no required reviewers so the schedule is never held for approval; it holds DATABASE_URL
-# (the read-only backup_reader role, DEPLOY.md §6.1) and BACKUP_PASSPHRASE, which is required: the
-# repository is public, so any signed-in GitHub user can download its artifacts, and the dump is only
-# ever uploaded encrypted. Scheduled runs only start once this file is on main.
-# Restore steps: superadmin/docs/DEPLOY.md §6.
+# Daily logical backup of the Super Admin's database (Supabase by default, or Neon) at 02:00 UTC. The dump is
+# encrypted with BACKUP_PASSPHRASE and written to a private Google Cloud Storage bucket in europe-west2 (project
+# vitalos-workforce; DECISIONS #101). It is never uploaded as a workflow artifact: the repository is public, so
+# artifacts are downloadable by anyone signed in. The bucket has a 14-day retention policy (an object can't be
+# deleted or overwritten for 14 days, even by this workflow), a lifecycle rule that deletes objects after 15 days,
+# uniform bucket-level access and public access prevention (DEPLOY.md §6).
+# The "backup" environment (no required reviewers, so the schedule is never held) holds:
+#   secrets DATABASE_URL (the read-only backup_reader role, DEPLOY.md §6.1) and BACKUP_PASSPHRASE;
+#   optionally the variable BACKUP_BUCKET (default below).
+# Google Cloud access is Workload Identity Federation (OIDC, no stored keys): the pool admits only this
+# repository's "backup" environment, which impersonates superadmin-backup, whose only roles are object create
+# and read on the bucket.
+# On Supabase's free plan this is the only backup, and the daily connection also keeps the project from pausing.
+# Scheduled runs only start once this file is on main. Restore steps: superadmin/docs/DEPLOY.md §6.
 on:
   schedule:
     - cron: "0 2 * * *"
@@ -22,6 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: backup
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC to Google Cloud; no stored keys
     steps:
       - name: pg_dump (client matching the server's PostgreSQL version)
         id: dump
@@ -35,8 +44,7 @@ jobs:
             exit 1
           fi
           if [ -z "${BACKUP_PASSPHRASE:-}" ]; then
-            echo "::error::BACKUP_PASSPHRASE is not set in the 'backup' environment. Artifacts of this public"
-            echo "::error::repository are downloadable by anyone signed in, so an unencrypted dump is never uploaded."
+            echo "::error::BACKUP_PASSPHRASE is not set in the 'backup' environment; an unencrypted dump is never stored."
             exit 1
           fi
           # pg_dump needs a session. Supabase's session pooler (port 5432) provides one, so its URL is
@@ -62,10 +70,27 @@ jobs:
             -o "$file.gpg" "$file" <<< "$BACKUP_PASSPHRASE"
           rm "$file"
           ls -l dump
-          echo "name=superadmin-db-$stamp-pg$major" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          echo "file=$file.gpg" >> "$GITHUB_OUTPUT"
+          echo "blob=superadmin/$(date -u +%Y/%m)/superadmin-$stamp-pg$major.sql.gz.gpg" >> "$GITHUB_OUTPUT"
+      - name: Sign in to Google Cloud (OIDC)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          name: ${{ steps.dump.outputs.name }}
-          path: dump/
-          if-no-files-found: error
-          retention-days: 7 # TODO: move the dump to private storage (Azure Blob via OIDC) once the owner approves; a public repo should not hold dumps even encrypted
+          workload_identity_provider: projects/447460690610/locations/global/workloadIdentityPools/github/providers/vitalos-platform
+          service_account: superadmin-backup@vitalos-workforce.iam.gserviceaccount.com
+      - name: Store the encrypted dump in the private bucket
+        env:
+          BUCKET: ${{ vars.BACKUP_BUCKET || 'vitalos-workforce-superadmin-backups' }}
+          FILE: ${{ steps.dump.outputs.file }}
+          BLOB: ${{ steps.dump.outputs.blob }}
+        run: |
+          set -euo pipefail
+          case "$FILE" in *.gpg) ;; *) echo "::error::refusing to store an unencrypted file"; exit 1 ;; esac
+          gcloud storage cp "$FILE" "gs://$BUCKET/$BLOB" --no-clobber --quiet
+          local_size="$(stat -c %s "$FILE")"
+          remote_size="$(gcloud storage objects describe "gs://$BUCKET/$BLOB" --format='value(size)')"
+          if [ "$local_size" != "$remote_size" ]; then
+            echo "::error::stored object is $remote_size bytes, expected $local_size"
+            exit 1
+          fi
+          echo "Stored $BLOB ($remote_size bytes)"
+          rm -f "$FILE"

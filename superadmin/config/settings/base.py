@@ -44,25 +44,35 @@ INSTALLED_APPS = [
     "apps.architecture",
     "apps.enquiries",
     "apps.email_templates",
+    "apps.outreach",
     "apps.relay",
+    "apps.products",
     "apps.api",
     "apps.content_sync",
     "apps.insights",
     "apps.careers",
+    "apps.aidata",
+    "apps.aicore",
+    "apps.recon_demo",
+    "apps.billing",
+    "apps.portal",
 ]
 
 MIDDLEWARE = [
     "apps.core.middleware.HealthCheckMiddleware",
+    "apps.core.middleware.EdgeProxyMiddleware",
     "apps.core.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "apps.core.middleware.SecurityHeadersMiddleware",
+    "apps.portal.middleware.PortalRoutingMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.core.synthetic.SyntheticVisibilityMiddleware",
     "django_otp.middleware.OTPMiddleware",
+    "apps.portal.middleware.CustomerBoundaryMiddleware",
     "apps.accounts.middleware.OTPEnforcementMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -122,6 +132,10 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_NAME = "vsa_session"
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_NAME = "vsa_csrftoken"
+# Host-only cookies: never set a Domain attribute, so the admin host and the client portal host can never
+# share a session or CSRF cookie (ADR-056). A test fails if either is set.
+SESSION_COOKIE_DOMAIN = None
+CSRF_COOKIE_DOMAIN = None
 
 # django-axes: lock an email+IP combination after repeated failures.
 AXES_FAILURE_LIMIT = env.int("AXES_FAILURE_LIMIT", default=5)
@@ -132,8 +146,12 @@ AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_TEMPLATE = "accounts/lockout.html"
 AXES_CLIENT_IP_CALLABLE = "apps.core.http.client_ip"
 AXES_SENSITIVE_PARAMETERS = ["password"]
-# Number of trusted reverse proxies in front of the app (Azure Container Apps ingress = 1).
+# Number of trusted reverse proxies in front of the app (Cloud Run's front end = 1, as Azure Container Apps'
+# ingress was). Requests through the Cloudflare edge Worker take the client IP from CF-Connecting-IP instead.
 TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+# Shared secret of the Cloudflare edge Worker in front of Cloud Run (apps.core.middleware.EdgeProxyMiddleware).
+# Empty: X-Forwarded-Host is never trusted.
+EDGE_PROXY_SECRET = env("EDGE_PROXY_SECRET", default="")
 
 # django-otp: TOTP is mandatory for SuperAdmin and for anyone who enrolled a device.
 # REQUIRE_MFA_FOR_SUPER_ADMIN is accepted as an alias for OTP_REQUIRED_FOR_SUPERADMIN.
@@ -160,6 +178,19 @@ NOTIFY_FROM = env("NOTIFY_FROM", default="notifications@vitalos.co.uk")
 NOTIFY_FROM_HEADER = f"Vitalos Admin <{NOTIFY_FROM}>"
 DEFAULT_FROM_EMAIL = NOTIFY_FROM_HEADER
 SERVER_EMAIL = NOTIFY_FROM_HEADER
+# Outreach (cold) email never goes through Resend: its acceptable use policy forbids cold outreach,
+# and a suspension would stop every other Vitalos email. It goes through a real mailbox instead:
+# Microsoft 365 over Microsoft Graph (OUTREACH_GRAPH_*, preferred) or any mailbox over SMTP
+# (OUTREACH_SMTP_*). With neither set, outreach sends are refused while EMAIL_TRANSPORT=resend
+# (DECISIONS 120, 127). OUTREACH_MAILBOX is the From and Reply-To address.
+OUTREACH_MAILBOX = env("OUTREACH_MAILBOX", default="").strip().lower()
+OUTREACH_GRAPH_TENANT_ID = env("OUTREACH_GRAPH_TENANT_ID", default="").strip()
+OUTREACH_GRAPH_CLIENT_ID = env("OUTREACH_GRAPH_CLIENT_ID", default="").strip()
+OUTREACH_GRAPH_CLIENT_SECRET = env("OUTREACH_GRAPH_CLIENT_SECRET", default="")
+OUTREACH_SMTP_HOST = env("OUTREACH_SMTP_HOST", default="")
+OUTREACH_SMTP_PORT = env.int("OUTREACH_SMTP_PORT", default=465)
+OUTREACH_SMTP_USER = env("OUTREACH_SMTP_USER", default="").strip()
+OUTREACH_SMTP_PASSWORD = env("OUTREACH_SMTP_PASSWORD", default="")
 SUPPORT_MAILBOX = env("SUPPORT_MAILBOX", default="support@vitalos.co.uk")
 SUPPORT_FROM_HEADER = f"Vitalos Support <{SUPPORT_MAILBOX}>"
 NOTIFY_OWNER_EMAIL = env("NOTIFY_OWNER_EMAIL", default=PRIMARY_OWNER_EMAIL or "admin@vitalos.co.uk")
@@ -184,6 +215,39 @@ RELAY_REALTIME_ENABLED = env.bool("RELAY_REALTIME_ENABLED", default=True)
 # "http" (default) talks to the website; "fake" is in-memory sample data for local UI work and tests only.
 RELAY_CLIENT = env("RELAY_CLIENT", default="http").strip().lower()
 RELAY_EMAIL_FROM = env("RELAY_EMAIL_FROM", default="Vitalos Relay <relay@notify.vitalos.co.uk>")
+# Product Pipeline (ADR-044): each product's status is read server-side with a Bearer token and cached.
+# An empty token shows "Status not configured" and makes no request. The token is a secret.
+ASKBRIDGE_STATUS_URL = env(
+    "ASKBRIDGE_STATUS_URL", default="https://askbridge.vitalos.co.uk/api/platform/v1/status"
+).strip()
+ASKBRIDGE_STATUS_TOKEN = env("ASKBRIDGE_STATUS_TOKEN", default="")
+# Where "Open Askbridge Superadmin" goes after the permission check and audit. Nothing is appended to it.
+ASKBRIDGE_SUPERADMIN_URL = env(
+    "ASKBRIDGE_SUPERADMIN_URL", default="https://askbridge.vitalos.co.uk/superadmin"
+).strip()
+# Answerd, Vitalos Workforce and TipSignal have no ADR-044 status endpoint yet: their status URLs and tokens
+# default to empty ("Status not configured", no request). Set them once each product serves the contract.
+ANSWERD_STATUS_URL = env("ANSWERD_STATUS_URL", default="").strip()
+ANSWERD_STATUS_TOKEN = env("ANSWERD_STATUS_TOKEN", default="")
+# The Answerd admin console is the clickable prototype's for now (answerd-demo, demo data only).
+ANSWERD_SUPERADMIN_URL = env(
+    "ANSWERD_SUPERADMIN_URL", default="https://answerd-demo.vitalos.co.uk/admin"
+).strip()
+WORKFORCE_STATUS_URL = env("WORKFORCE_STATUS_URL", default="").strip()
+WORKFORCE_STATUS_TOKEN = env("WORKFORCE_STATUS_TOKEN", default="")
+# Empty until Workforce has a deployed superadmin; no Open button is shown without an address.
+WORKFORCE_SUPERADMIN_URL = env("WORKFORCE_SUPERADMIN_URL", default="").strip()
+TIPSIGNAL_STATUS_URL = env("TIPSIGNAL_STATUS_URL", default="").strip()
+TIPSIGNAL_STATUS_TOKEN = env("TIPSIGNAL_STATUS_TOKEN", default="")
+# The TipSignal admin is reachable only over Tailscale; set an https address here if one is published.
+TIPSIGNAL_SUPERADMIN_URL = env("TIPSIGNAL_SUPERADMIN_URL", default="").strip()
+# Pitline (formerly Autofix; the setting names keep AUTOFIX_) serves the ADR-044 contract from its own
+# superadmin (DECISIONS A403 in the pitline repo).
+AUTOFIX_STATUS_URL = env(
+    "AUTOFIX_STATUS_URL", default="https://pitline.co.uk/superadmin/api/platform/v1/status"
+).strip()
+AUTOFIX_STATUS_TOKEN = env("AUTOFIX_STATUS_TOKEN", default="")
+AUTOFIX_SUPERADMIN_URL = env("AUTOFIX_SUPERADMIN_URL", default="https://pitline.co.uk/superadmin/").strip()
 # Forgot-password emails only make sense when mail can actually be delivered (or locally).
 PASSWORD_RESET_ENABLED = env.bool(
     "PASSWORD_RESET_ENABLED", default=EMAIL_TRANSPORT != "log" or APP_ENVIRONMENT == "development"
@@ -393,3 +457,75 @@ LOGGING = {
 }
 
 SENTRY_DSN = env("SENTRY_DSN", default="")
+
+# Vitalos AI & Data model provider (apps.aicore, AID-011/012/017). AI_DATA_LLM_PROVIDER is "anthropic"
+# (default: Claude through the official SDK, model defaults to claude-sonnet-5-5) or "openai-compatible"
+# (chat completions; needs AI_DATA_LLM_BASE_URL and AI_DATA_LLM_MODEL).
+# An empty key leaves the live model path unavailable (the demonstrator runs parser-only). The key is a
+# secret: set it only in the platform's secret store. AI_DATA_DISABLED=true is the environment kill switch
+# and overrides the database setting.
+AI_DATA_LLM_PROVIDER = env("AI_DATA_LLM_PROVIDER", default="anthropic").strip().lower()
+AI_DATA_LLM_EFFORT = env("AI_DATA_LLM_EFFORT", default="low").strip().lower()
+AI_DATA_LLM_BASE_URL = env("AI_DATA_LLM_BASE_URL", default="").strip().rstrip("/")
+AI_DATA_LLM_MODEL = env("AI_DATA_LLM_MODEL", default="").strip()
+AI_DATA_LLM_API_KEY = env("AI_DATA_LLM_API_KEY", default="")
+AI_DATA_DISABLED = env.bool("AI_DATA_DISABLED", default=False)
+# Development only (ADR-055): answer workspace AI actions with a labelled local test double instead of a live
+# model. Ignored unless DEBUG is on, so it can never stand in for a live provider in production.
+AI_DATA_SIMULATED_PROVIDER = env.bool("AI_DATA_SIMULATED_PROVIDER", default=False)
+# Share of the daily run cap (AI settings, "Live model runs per day") that public and customer workflows may use,
+# in percent, rounded down. Website brief assist (aidata.brief_*) and the portal assistant (portal.*) can be
+# triggered by people outside the company, so each is held to its own share and staff workflows keep the rest.
+AI_DATA_BRIEF_ASSIST_DAILY_SHARE_PERCENT = env.int("AI_DATA_BRIEF_ASSIST_DAILY_SHARE_PERCENT", default=30)
+AI_DATA_PORTAL_DAILY_SHARE_PERCENT = env.int("AI_DATA_PORTAL_DAILY_SHARE_PERCENT", default=30)
+# Assistant answers one portal member may request per hour before they get the compiled (non-AI) answer.
+PORTAL_AI_PER_MEMBER_PER_HOUR = env.int("PORTAL_AI_PER_MEMBER_PER_HOUR", default=10)
+
+# Billing (apps.billing): invoices, payments and Stripe. Both Stripe values are secrets: set them only in the
+# platform's secret store. With no key everything works except Stripe calls (the UI says "Stripe is not
+# configured"); with no webhook secret /api/webhooks/stripe/ answers 503. Use a Vitalos restricted key only,
+# never another product's. BILLING_PUBLIC_SITE_URL is where the payment pages live (vitalos.co.uk/pay).
+BILLING_STRIPE_SECRET_KEY = env("BILLING_STRIPE_SECRET_KEY", default="")
+BILLING_STRIPE_WEBHOOK_SECRET = env("BILLING_STRIPE_WEBHOOK_SECRET", default="")
+BILLING_PUBLIC_SITE_URL = env("BILLING_PUBLIC_SITE_URL", default="https://vitalos.co.uk").strip().rstrip("/")
+
+# Client portal (apps.portal, ADR-056). PORTAL_HOST: when set, the portal URLs are served only on that host and
+# the Super Admin URLs are not served there; when empty the portal is mounted at /portal/ (local preview only).
+# PORTAL_ENABLED is the master switch for customer access (staff tools and "Preview as customer" always work).
+PORTAL_HOST = env("PORTAL_HOST", default="").strip().lower()
+PORTAL_ENABLED = env.bool("PORTAL_ENABLED", default=True)
+PORTAL_INVITE_TTL_HOURS = env.int("PORTAL_INVITE_TTL_HOURS", default=72)
+# A manually reported managed-service status older than this many hours is labelled stale.
+PORTAL_STATUS_STALE_HOURS = env.int("PORTAL_STATUS_STALE_HOURS", default=72)
+PORTAL_FILES_BUCKET = env("PORTAL_FILES_BUCKET", default="")
+if PORTAL_FILES_BUCKET:
+    PORTAL_FILES_STORAGE = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": _s3_options(PORTAL_FILES_BUCKET, private=True),
+    }
+else:
+    PORTAL_FILES_STORAGE = {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": BASE_DIR / "media" / "portal-files"},
+    }
+STORAGES["portal_files"] = PORTAL_FILES_STORAGE
+# Without a bucket, bytes are kept only in development (the production container disk is not durable).
+PORTAL_FILES_STORAGE_ENABLED = bool(PORTAL_FILES_BUCKET) or APP_ENVIRONMENT == "development"
+# Demonstration only: replay hand-written, labelled AI answers through the gateway's simulated provider so the
+# citation UI can be shown without a live model. Never on in production (prod.py forces it off).
+PORTAL_AI_REPLAY = env.bool("PORTAL_AI_REPLAY", default=False)
+# Push notifications for the installable portal (ADR-056, Phase 2; apps/portal/push.py). The VAPID private key is
+# a SECRET: the raw 32-byte P-256 private scalar, base64url without padding (43 characters). The production deploy
+# generates it once and keeps it (Container Apps secret portal-push-vapid-private-key); the public key is derived
+# from it at runtime. Empty: push is off everywhere and the Account page says so.
+PORTAL_PUSH_VAPID_PRIVATE_KEY = env("PORTAL_PUSH_VAPID_PRIVATE_KEY", default="").strip()
+# The VAPID "sub" claim: how a push service can reach the sender (RFC 8292).
+PORTAL_PUSH_SUBJECT = env("PORTAL_PUSH_SUBJECT", default="mailto:support@vitalos.co.uk").strip()
+# Local development and tests only: exact origins (scheme://host:port) of a fake push server on this machine that
+# are accepted besides the push-service allowlist. Production refuses any value (prod.py).
+PORTAL_PUSH_DEV_ORIGINS = env.list("PORTAL_PUSH_DEV_ORIGINS", default=[])
+# Retention of portal delivery records (ADR-056, "Delivery status and retention"; apps/portal/retention.py), run
+# daily by the content tick and a dry run until RETENTION_ENFORCE=true. Days; anything below 7 counts as 7.
+PORTAL_DELIVERY_SENT_RETENTION_DAYS = env.int("PORTAL_DELIVERY_SENT_RETENTION_DAYS", default=90)
+PORTAL_DELIVERY_FAILED_RETENTION_DAYS = env.int("PORTAL_DELIVERY_FAILED_RETENTION_DAYS", default=180)
+PORTAL_PUSH_DISABLED_RETENTION_DAYS = env.int("PORTAL_PUSH_DISABLED_RETENTION_DAYS", default=90)

@@ -14,6 +14,7 @@ const baseEnv: BuildEnv = {
   contentApiOrigin: undefined,
   relayEnabled: false,
   relayRealtimeOrigin: undefined,
+  askbridge: undefined,
   siteVerification: { google: undefined, bing: undefined },
 };
 
@@ -26,6 +27,25 @@ const headersFor = (env: Partial<BuildEnv>, isDev = false) => {
 };
 
 describe("getSecurityHeaders", () => {
+  it("lets only the /pay form post to the Super Admin and on to Stripe Checkout", () => {
+    expect(headersFor({}).get("Content-Security-Policy")).toContain("form-action 'self';");
+    const off = getSecurityHeaders(baseEnv, { isDev: false });
+    expect(off.find((rule) => rule.source === "/pay")).toBeUndefined();
+    const on = getSecurityHeaders(
+      { ...baseEnv, contentApiOrigin: "https://admin.example.invalid" },
+      { isDev: false },
+    );
+    expect(on[0]!.headers.find((h) => h.key === "Content-Security-Policy")?.value).toContain(
+      "form-action 'self';",
+    );
+    const pay = on.find((rule) => rule.source === "/pay");
+    expect(pay?.headers).toHaveLength(1);
+    expect(pay?.headers[0]).toMatchObject({ key: "Content-Security-Policy" });
+    expect(pay?.headers[0]?.value).toContain(
+      "form-action 'self' https://admin.example.invalid https://checkout.stripe.com;",
+    );
+  });
+
   it("adds the Relay realtime origin to connect-src only when configured", () => {
     const off = headersFor({}).get("Content-Security-Policy") ?? "";
     expect(off).toContain("connect-src 'self';");
@@ -34,6 +54,27 @@ describe("getSecurityHeaders", () => {
         "Content-Security-Policy",
       ) ?? "";
     expect(on).toContain("connect-src 'self' wss://project.supabase.co;");
+  });
+
+  it("allows the Askbridge origin and Turnstile only when the site key is set", () => {
+    const off = headersFor({}).get("Content-Security-Policy") ?? "";
+    expect(off).not.toContain("askbridge");
+    expect(off).not.toContain("challenges.cloudflare.com");
+    expect(off).toContain("frame-src 'none'");
+
+    const on =
+      headersFor({
+        askbridge: { siteKey: "pk_" + "a".repeat(32), origin: "https://askbridge.example.invalid" },
+      }).get("Content-Security-Policy") ?? "";
+    const origin = "https://askbridge.example.invalid";
+    const turnstile = "https://challenges.cloudflare.com";
+    expect(on).toContain(`script-src 'self' 'unsafe-inline' ${origin} ${turnstile};`);
+    expect(on).toContain(`connect-src 'self' ${origin};`);
+    expect(on).toContain(`img-src 'self' data: ${origin};`);
+    expect(on).toContain(`frame-src ${turnstile};`);
+    expect(on).toContain("frame-ancestors 'none'");
+    // The site's own Turnstile keys stay off: only the widget needs the Cloudflare origins.
+    expect(on).not.toContain("wss:");
   });
 
   it.each(["local", "preview", "staging"] as const)("noindexes %s", (deployEnv) => {
