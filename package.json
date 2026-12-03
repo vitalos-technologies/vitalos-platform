@@ -47,15 +47,15 @@
     "seo:check": "node --no-warnings tooling/seo/seo-check.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "1.64.1",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "@vitalos/eslint-config": "workspace:*",
-    "dependency-cruiser": "18.7.0",
+    "dependency-cruiser": "18.9.0",
     "lighthouse": "13.6.0",
-    "parse5": "8.0.1",
-    "prettier": "3.9.10",
-    "turbo": "2.11.10",
+    "parse5": "8.1.1",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
     "typescript": "6.0.3",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }
