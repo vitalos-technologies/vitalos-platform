@@ -31,7 +31,7 @@ cryptography==50.0.2
     # via -r requirements.in
 defusedxml==0.7.1
     # via -r requirements.in
-django==6.1.2
+django==6.1.4
     # via
     #   -r requirements.in
     #   django-axes

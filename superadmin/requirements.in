@@ -1,5 +1,5 @@
 # Runtime dependencies. Pin with: uv pip compile requirements.in -o requirements.txt --python-version 3.12
-Django>=6.1.2,<6.2
+Django>=6.1.4,<6.2
 django-environ
 django-htmx
 django-simple-history
