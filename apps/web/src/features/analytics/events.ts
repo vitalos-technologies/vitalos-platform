@@ -48,6 +48,11 @@ export const analyticsEventSchemas = {
   application_submit: z.strictObject({ outcome, roleSlug: slug }),
   /** An Insight was read: the reader reached the end of the article body (PR #46). */
   insight_read: z.strictObject({ insightSlug: slug }),
+  /** A Health & Care enquiry was accepted (Website Build Pack, 25 Oct 2026); also counted above. */
+  healthcare_enquiry_submit: z.strictObject({
+    outcome,
+    intent: z.enum(["healthcare-audit", "healthcare-partner"]),
+  }),
   /** A link to a Vitalos product's own site was followed; `destination` is the product slug. */
   outbound_click: z.strictObject({ destination: slug, route }),
   // --- Vitalos AI & Data marketing experience (W5, ADR-054). Slugs and enums only: no free text.
