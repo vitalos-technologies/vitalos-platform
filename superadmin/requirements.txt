@@ -129,7 +129,7 @@ rpds-py==2026.9.1
     #   referencing
 s3transfer==0.19.2
     # via boto3
-sentry-sdk==2.73.0
+sentry-sdk==3.0.1
     # via -r requirements.in
 six==1.17.0
     # via python-dateutil
