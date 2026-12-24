@@ -54,14 +54,12 @@ pip-requirements-parser==32.0.1
     # via pip-audit
 platformdirs==4.12.4
     # via pip-audit
-playwright==1.64.1
+playwright==1.65.2
     # via -r requirements-dev.in
 pluggy==1.6.0
     # via pytest
 py-serializable==2.1.0
     # via cyclonedx-python-lib
-pyee==13.0.1
-    # via playwright
 pygments==2.21.0
     # via
     #   pytest
@@ -86,7 +84,7 @@ rich==15.0.0
     # via
     #   bandit
     #   pip-audit
-ruff==0.17.3
+ruff==0.17.6
     # via -r requirements-dev.in
 sortedcontainers==2.4.0
     # via cyclonedx-python-lib
@@ -100,7 +98,6 @@ typing-extensions==4.16.0
     # via
     #   -c requirements.txt
     #   cyclonedx-python-lib
-    #   pyee
 urllib3==2.8.0
     # via
     #   -c requirements.txt
