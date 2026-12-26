@@ -48,3 +48,7 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
   # GHSA-37g9-w4hg-h9qr (high, 3 Dec 2026 audit): storybook > ws, dev only.
   ws@>=8.0.0 <8.23.0: 8.23.0
+  # GHSA-p4f5-76q4-ffq7 (critical, 26 Dec 2026 audit): vitest > vite, test and build time only.
+  vite@>=8.0.0 <8.3.7: 8.3.7
+  # GHSA-wp8c-jm64-5g84 (high, 26 Dec 2026 audit): vitest > jsdom > parse5, test time only.
+  parse5@>=8.0.0 <8.1.1: 8.1.1

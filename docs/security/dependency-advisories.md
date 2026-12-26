@@ -41,3 +41,13 @@ Update 3 Dec 2026: `pnpm audit --audit-level high` failed the `quality` check on
 | GHSA-37g9-w4hg-h9qr | ws >=8.0.0 <8.23.0         | apps/storybook > storybook > ws (dev only)        | high     | Override `ws@>=8.0.0 <8.23.0` → 8.23.0        | 2027-01-10        |
 
 Publish dates: cross-spawn 7.1.2 2026-11-29 (younger than two weeks; 7.1.0 to 7.1.2 shipped within nine hours, so the latest of them is taken); ws 8.23.0 2026-11-12. After this change: 0 critical, 0 high; 11 moderate remain, below the audit level.
+
+Update 26 Dec 2026: `pnpm audit --audit-level high` failed the `quality` check on every pull request again with three advisories, all in build and test tools. Nothing of them is served by the site.
+
+| Advisory            | Package               | Path                                        | Severity | Resolution                                                                   | Owner review date |
+| ------------------- | --------------------- | ------------------------------------------- | -------- | ---------------------------------------------------------------------------- | ----------------- |
+| GHSA-jg5c-8mvg-5wph | pnpm <12.10.0         | `packageManager` (install time)             | critical | `packageManager` 12.3.4 → 12.20.0                                            | 2027-01-26        |
+| GHSA-p4f5-76q4-ffq7 | vite >=8.0.0 <8.3.7   | vitest > vite (test time)                   | critical | Override `vite@>=8.0.0 <8.3.7` → 8.3.7                                       | 2027-01-26        |
+| GHSA-wp8c-jm64-5g84 | parse5 >=8.0.0 <8.1.1 | vitest > jsdom > parse5; root devDependency | high     | Root pin 8.0.1 → 8.1.1; override `parse5@>=8.0.0 <8.1.1` → 8.1.1 for jsdom's | 2027-01-26        |
+
+Next.js and `eslint-config-next` go from 16.4.3 to 16.4.6 in the same change (moderate advisories, fixed in 16.4.5). Publish dates: pnpm 12.20.0 2026-11-12; vite 8.3.7 2026-11-09; parse5 8.1.1 2026-11-07; next 16.4.6 2026-11-09. After this change: 0 critical, 0 high; 6 moderate remain, below the audit level.
