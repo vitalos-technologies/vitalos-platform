@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Vitalos production platform monorepo",
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.20.0",
   "engines": {
     "node": ">=24.0.0 <25"
   },
@@ -52,7 +52,7 @@
     "@vitalos/eslint-config": "workspace:*",
     "dependency-cruiser": "18.7.0",
     "lighthouse": "13.6.0",
-    "parse5": "8.0.1",
+    "parse5": "8.1.1",
     "prettier": "3.9.10",
     "turbo": "2.11.10",
     "typescript": "6.0.3",
