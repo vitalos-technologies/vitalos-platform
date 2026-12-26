@@ -115,3 +115,13 @@ GitHub Actions minutes ran out on 12 Oct 2026, so CI now follows the "CI cost" r
 - The Turborepo cache is restored in every run and saved only from `main`. Every job has `timeout-minutes`, and artifacts are kept 7 days.
 
 Trade-offs: a content-only change is typechecked but not built, so a failing build shows first on the Vercel preview. Releases still need every job that ran to be green.
+
+## Amendment (26 Dec 2026): a weekly report and a standard for reviews
+
+The Vitalos care kit, the same in every Vitalos repository, adds to the gates above and changes none of them.
+
+- `weekly-care.yml` runs every Monday without a model or a stored secret: flaky tests and test times, the security scans, unused code and page speed on the live site, kept on one issue. Because the repository is public, the issue and the log hold the security counts only. `scripts/weekly_care.json` holds the settings and what has been looked at. It blocks nothing. `audit.yml` stays: it fails when an advisory is high, the report shows the trend.
+- `REVIEW.md` is the standard for `/code-review` and the `reviewer` agent. The kit's automatic review is left out here: it needs a secret in a pull request's job, which the security rules in `AGENTS.md` do not allow.
+- The skills `verify` and `weekly-care` say how to prove a change on sample data and how to act on the report.
+
+Trade-off: `scripts/` sits outside the workspace packages, so a pull request that updates the kit's settings starts every job.

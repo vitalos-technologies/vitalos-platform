@@ -22,3 +22,7 @@ docs/email/gallery/
 
 # Pulse session and status files (pulse/kit in vitalos-op), written by agents
 .pulse/
+
+# The Vitalos care kit, the same file in every repository (docs/adr/ADR-021, amendment of 26 Dec 2026)
+.github/workflows/weekly-care.yml
+scripts/page_speed.cjs
