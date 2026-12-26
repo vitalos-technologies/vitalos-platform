@@ -1,0 +1,188 @@
+{
+  "about": "The weekly report (scripts/weekly_care.py). `project` is all it knows about this repository; an empty list switches a check off. `looked_at` is what the scans have shown and a person has looked at: `tool:rule:path` and how many; more than that number, or anything not here, is new. When one is fixed, take its line out.",
+  "project": {
+    "workflow": "ci.yml",
+    "not_tests": [],
+    "kinds": [
+      ["full", ["quality", "unit", "e2e"]],
+      ["quick", ["quality"]]
+    ],
+    "quick": {
+      "kind": "full",
+      "minutes": 20
+    },
+    "code": ["apps", "packages", "superadmin", "tooling", "contracts"],
+    "python": ["superadmin"],
+    "unused": {
+      "look_in": ["superadmin/apps", "superadmin/config"],
+      "callers": ["superadmin/e2e", "superadmin/scripts", "superadmin/manage.py"]
+    },
+    "commands": {
+      "security": [
+        ["Node packages", "npx --yes pnpm@12.3.4 audit --audit-level high"],
+        [
+          "Python packages",
+          "uvx -q pip-audit --progress-spinner off --no-deps -r superadmin/requirements.txt"
+        ]
+      ],
+      "dead-code": [
+        [
+          "Unused files and packages",
+          "[ -d node_modules ] || npx --yes pnpm@12.3.4 install --frozen-lockfile --ignore-scripts >/dev/null; npx --yes knip@5 --no-progress --no-config-hints --include files,dependencies"
+        ]
+      ]
+    },
+    "site": "https://vitalos.co.uk",
+    "cookies": {},
+    "main_content_seconds": 2.0,
+    "pages": [
+      ["Home", "/", 0],
+      ["What we do", "/what-we-do", 0],
+      ["Engineering", "/what-we-do/engineering", 0],
+      ["AI and data", "/ai-data", 0],
+      ["AI demonstrator", "/ai-data/demonstrator", 0],
+      ["Products", "/products", 0],
+      ["Industries", "/industries", 0],
+      ["About", "/about", 0],
+      ["Contact", "/contact", 0]
+    ],
+    "runbook": ".claude/skills/weekly-care/SKILL.md"
+  },
+  "rules_not_used": {
+    "semgrep:var-in-href": "It flags every link in a Django template whose address is a variable. All 78 were read on 26 Dec 2026: they are this app's own addresses, or fields that only take a web address, and the page's policy runs no script that isn't ours. A link to text a visitor typed would be a new fault, so REVIEW.md asks for it."
+  },
+  "looked_at": [
+    {
+      "on": "26 Dec 2026",
+      "why": "The checkouts keep the job's own read token until the job ends. Every upload in these workflows names its own folder, a report, screenshots or the email gallery, and none of them holds the .git folder.",
+      "found": {
+        "zizmor:artipacked:audit.yml": 1,
+        "zizmor:artipacked:ci.yml": 10,
+        "zizmor:artipacked:codeql.yml": 1,
+        "zizmor:artipacked:indexnow.yml": 1,
+        "zizmor:artipacked:relay-knowledge.yml": 1,
+        "zizmor:artipacked:secret-scan.yml": 1,
+        "zizmor:artipacked:superadmin-deploy.yml": 3,
+        "zizmor:artipacked:superadmin.yml": 4
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "Starts only after the Super Admin's tests passed on a push to main in this repository, checks out exactly the commit that was tested, and never takes code or a file from a pull request's run.",
+      "found": {
+        "zizmor:dangerous-triggers:superadmin-deploy.yml": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "The image built here is only tried and thrown away. The one that is deployed is built by its own workflow, without this cache, and only main writes the cache.",
+      "found": {
+        "zizmor:cache-poisoning:superadmin.yml": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "Called by a server, a mail provider, a payment provider, a browser's push service or a mail program, none of which has this site's cookie. Each checks a signature, a one-time token or the subscription's own secret before it does anything.",
+      "found": {
+        "semgrep:no-csrf-exempt:superadmin/apps/aidata/brief_assist.py": 1,
+        "semgrep:no-csrf-exempt:superadmin/apps/billing/public.py": 2,
+        "semgrep:no-csrf-exempt:superadmin/apps/careers/api.py": 3,
+        "semgrep:no-csrf-exempt:superadmin/apps/content_sync/api.py": 1,
+        "semgrep:no-csrf-exempt:superadmin/apps/email_templates/views.py": 1,
+        "semgrep:no-csrf-exempt:superadmin/apps/enquiries/api.py": 3,
+        "semgrep:no-csrf-exempt:superadmin/apps/portal/views/push.py": 1,
+        "semgrep:no-csrf-exempt:superadmin/apps/relay/api.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "The address comes from the settings or is a constant, is checked to be http or https (https only where it is a third party's), and no visitor can change it.",
+      "found": {
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/content_sync/render.py": 1,
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/content_sync/sync.py": 1,
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/enquiries/api.py": 1,
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/enquiries/notifications.py": 1,
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/enquiries/providers.py": 1,
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/mailer/backends.py": 2,
+        "semgrep:dynamic-urllib-use-detected:superadmin/apps/relay/client.py": 1,
+        "semgrep:dynamic-urllib-use-detected:superadmin/e2e/a11y.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "The form in front of it runs the password rules, or the command does so itself a few lines above; the demo data's commands refuse to run in production.",
+      "found": {
+        "semgrep:unvalidated-password:superadmin/apps/accounts/management/commands/create_superadmin.py": 1,
+        "semgrep:unvalidated-password:superadmin/apps/accounts/models.py": 1,
+        "semgrep:unvalidated-password:superadmin/apps/portal/management/commands/experience_seed_demo.py": 1,
+        "semgrep:unvalidated-password:superadmin/apps/portal/management/commands/portal_seed_demo.py": 2,
+        "semgrep:unvalidated-password:superadmin/apps/portal/services.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "The drawing is made here: icons written in the file itself, or a QR code, whose squares hold the address and whose markup holds none of it.",
+      "found": {
+        "semgrep:avoid-mark-safe:superadmin/apps/accounts/otp.py": 1,
+        "semgrep:avoid-mark-safe:superadmin/apps/aidata/templatetags/aidata_ui.py": 1,
+        "semgrep:avoid-mark-safe:superadmin/apps/billing/templatetags/billing_ui.py": 1,
+        "semgrep:avoid-mark-safe:superadmin/apps/core/templatetags/ui.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "The text is escaped first, turned into a few allowed tags and then cleaned by nh3.",
+      "found": {
+        "semgrep:avoid-mark-safe:superadmin/apps/relay/markdown.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "Shown in a frame with no scripts, no sign-in and a policy of its own; what a stranger wrote is cleaned with nh3 before it is stored.",
+      "found": {
+        "semgrep:template-unescaped-with-safe:superadmin/templates/careers/preview_frame.html": 1,
+        "semgrep:template-unescaped-with-safe:superadmin/templates/enquiries/message_body.html": 1,
+        "semgrep:template-unescaped-with-safe:superadmin/templates/insights/preview_frame.html": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "The website's one Markdown renderer removes raw HTML and cleans what is left; the structured data escapes every < so that it can't close its tag.",
+      "found": {
+        "semgrep:react-dangerouslysetinnerhtml:apps/web/src/components/json-ld.tsx": 1,
+        "semgrep:react-dangerouslysetinnerhtml:apps/web/src/templates/careers/parts.tsx": 1,
+        "semgrep:react-dangerouslysetinnerhtml:apps/web/src/templates/insights/ArticleTemplate.tsx": 1,
+        "semgrep:react-dangerouslysetinnerhtml:apps/web/src/templates/insights/AuthorTemplate.tsx": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "Web Push asks for exactly this curve (RFC 8291); there is no other to choose.",
+      "found": {
+        "semgrep:insufficient-ec-key-size:superadmin/apps/portal/push.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "Not a page: it fills in this app's own addresses in a content policy.",
+      "found": {
+        "semgrep:directly-returned-format-string:superadmin/apps/insights/views.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "Turns a value of the staff member's own session, or whether a box was ticked, into yes or no.",
+      "found": {
+        "semgrep:django-using-request-post-after-is-valid:superadmin/apps/enquiries/views.py": 1,
+        "semgrep:nan-injection:superadmin/apps/relay/views/me.py": 1
+      }
+    },
+    {
+      "on": "26 Dec 2026",
+      "why": "A count and a fixed word, no text from anyone.",
+      "found": {
+        "semgrep:template-blocktranslate-no-escape:superadmin/templates/simple_history/object_history_list.html": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+// What knip checks for the weekly report (scripts/weekly_care.json): files nothing imports, packages nothing uses.
+{
+  "$schema": "https://unpkg.com/knip@5/schema-jsonc.json",
+  "ignore": [
+    // loaded by the Super Admin's templates, or run by Supabase, not by an import
+    "superadmin/**",
+    "supabase/functions/**",
+  ],
+  "workspaces": {
+    ".": {
+      // started by hand, by a workflow or by a Playwright config
+      "entry": [
+        "eslint.config.mjs",
+        "scripts/*.{cjs,mjs}",
+        "tooling/{scripts,content,seo}/*.mjs",
+        "tests/**/*.{spec,test}.ts",
+        "tests/**/playwright.config.ts",
+        "tests/**/support/*.mjs",
+      ],
+      // named in an ESLint config, which knip doesn't follow across the workspace
+      "ignoreDependencies": ["@vitalos/eslint-config"],
+    },
+    "apps/web": { "entry": ["scripts/*.mjs"], "ignore": ["scripts/*.d.mts"] },
+    // geist is named by path in .storybook/storybook.css
+    "apps/storybook": {
+      "entry": ["postcss.config.mjs"],
+      "ignoreDependencies": ["geist", "@vitalos/typescript-config"],
+    },
+    // named by path in each tsconfig.json
+    "packages/*": { "ignoreDependencies": ["@vitalos/typescript-config"] },
+  },
+}
