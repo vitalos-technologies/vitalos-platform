@@ -18,7 +18,7 @@ export interface SecurityHeaderOptions {
  * Per-environment decisions live here; `@vitalos/security` only builds strings:
  * - Turnstile origins only when both Turnstile keys are configured.
  * - The Relay realtime WebSocket origin only when Relay and its realtime key are configured.
- * - The Askbridge origin (script, connect, img) and Turnstile (script, frame) only when
+ * - The Askbridge origin (script, connect, img, frame) and Turnstile (script, frame) only when
  *   `ASKBRIDGE_SITE_KEY` is set, even if this site's own Turnstile keys are off (ADR-045).
  * - No other site may frame this one.
  * - `/pay` only: `form-action` also allows the Super Admin origin (`CONTENT_API_BASE_URL`), where the

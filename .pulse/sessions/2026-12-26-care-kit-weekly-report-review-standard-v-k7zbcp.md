@@ -5,11 +5,11 @@ url: https://claude.ai/code/session_014Kmrfgssdk2uBxGcK7zbcp
 account: research
 surface: cloud
 agent: claude-code
-branch: claude/gifted-bell-jam9wf
+branch: claude/askbridge-check-frame
 title: Care kit: weekly report, review standard, verify and weekly-care skills
-status: paused
+status: active
 started: 2026-12-26T14:54Z
-updated: 2026-12-26T14:54Z
+updated: 2026-12-30T07:42Z
 prs:
 ---
 
@@ -27,3 +27,4 @@ Care kit: weekly report, review standard, verify and weekly-care skills
 - 2026-12-26 14:54Z: Started: Care kit: weekly report, review standard, verify and weekly-care skills
 - 2026-12-26 14:54Z: The report's four parts, the website, the Super Admin, the client portal and two browser suites were run here on sample data
 - 2026-12-26 14:54Z: Status paused: Committed; the main session opens the pull request
+- 2026-12-30 07:42Z: Resumed: Website: allow Askbridge's check frame in the security policy
