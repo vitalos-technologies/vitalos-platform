@@ -27,7 +27,7 @@ The site key is public by design: it is sent as a header and checked against the
    - `script-src`: the Askbridge origin and `https://challenges.cloudflare.com`.
    - `connect-src`: the Askbridge origin.
    - `img-src`: the Askbridge origin (logos).
-   - `frame-src`: `https://challenges.cloudflare.com` (it is `'none'` otherwise).
+   - `frame-src`: `https://challenges.cloudflare.com` and, since 30 December 2026, the Askbridge origin (it is `'none'` otherwise). The widget's bot check moves into a frame on Askbridge's own address; without this entry the browser would block it. Cloudflare stays for this site's own forms and for a widget from before that change.
    - Turnstile is allowed even when this site's own Turnstile keys are off, because the widget may load it. The site's own contact-form Turnstile behaviour is unchanged.
    - Nothing else changes: `frame-ancestors 'none'`, `default-src 'self'`, `style-src` (the widget's inline styles already fit `'unsafe-inline'`) and `form-action 'self'` stay as they were. With the key unset the policy is byte-for-byte what it was.
 5. **Relay stays in the repo.** Packages, routes, tables and docs are untouched. The Relay API routes still answer if `RELAY_ENABLED` is on; only the launcher is not rendered.

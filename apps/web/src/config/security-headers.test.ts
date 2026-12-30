@@ -71,7 +71,7 @@ describe("getSecurityHeaders", () => {
     expect(on).toContain(`script-src 'self' 'unsafe-inline' ${origin} ${turnstile};`);
     expect(on).toContain(`connect-src 'self' ${origin};`);
     expect(on).toContain(`img-src 'self' data: ${origin};`);
-    expect(on).toContain(`frame-src ${turnstile};`);
+    expect(on).toContain(`frame-src ${turnstile} ${origin};`);
     expect(on).toContain("frame-ancestors 'none'");
     // The site's own Turnstile keys stay off: only the widget needs the Cloudflare origins.
     expect(on).not.toContain("wss:");

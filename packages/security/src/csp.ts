@@ -37,8 +37,9 @@ export interface BuildCspInput {
    */
   formActionOrigins?: readonly string[];
   /**
-   * Origin of the Askbridge widget (ADR-045): allowed in `script-src`, `connect-src` and `img-src`.
-   * Also allows Turnstile (script and frame), which the widget may load. Bare https origin only.
+   * Origin of the Askbridge widget (ADR-045): allowed in `script-src`, `connect-src`, `img-src` and
+   * `frame-src` (its bot check runs in a frame on its own origin). Also allows Turnstile (script and
+   * frame), which a widget from before that frame loads itself. Bare https origin only.
    */
   askbridgeOrigin?: string;
 }
@@ -85,6 +86,7 @@ export function buildCsp(input: BuildCspInput): string {
       ...(askbridge ? [askbridge] : []),
     ]),
   ];
+  const frameSrc = [...(turnstile ? [TURNSTILE_ORIGIN] : []), ...(askbridge ? [askbridge] : [])];
   const imgSrc = [
     "'self'",
     "data:",
@@ -105,7 +107,7 @@ export function buildCsp(input: BuildCspInput): string {
     ["img-src", imgSrc],
     ["font-src", ["'self'"]],
     ["connect-src", connectSrc],
-    ["frame-src", turnstile ? [TURNSTILE_ORIGIN] : ["'none'"]],
+    ["frame-src", frameSrc.length > 0 ? frameSrc : ["'none'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'", ...unique((input.formActionOrigins ?? []).map(assertCspOrigin))]],

@@ -126,7 +126,7 @@ describe("buildCsp", () => {
     );
     expect(directive(csp, "connect-src")).toBe(`'self' ${origin}`);
     expect(directive(csp, "img-src")).toBe(`'self' data: ${origin}`);
-    expect(directive(csp, "frame-src")).toBe("https://challenges.cloudflare.com");
+    expect(directive(csp, "frame-src")).toBe(`https://challenges.cloudflare.com ${origin}`);
     expect(directive(csp, "frame-ancestors")).toBe("'none'");
     expect(directive(csp, "default-src")).toBe("'self'");
     expect(directive(csp, "style-src")).toBe("'self' 'unsafe-inline'");
