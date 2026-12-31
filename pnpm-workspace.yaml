@@ -7,11 +7,14 @@ packages:
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+  # wrangler's local runtime (ADR-057). Its script only checks the binary that its own package brings.
+  workerd: false
 
 # Advisory exception, reviewed 2026-10-10, next review 2027-01-10 (docs/security/dependency-advisories.md).
 # GHSA-vfj7-8cjw-p6xm: braces <=3.0.3, stack exhaustion on deeply nested brace patterns. Route in the lockfile:
 #   eslint-config-next > @next/eslint-plugin-next > fast-glob@3.3.1 > micromatch > braces (lint-time)
-# Lint time only, with globs we write ourselves; nothing ships to the site. There is no patched
+#   @opennextjs/cloudflare > @opennextjs/aws > @node-minify/utils > fast-glob@3.3.3 > micromatch > braces (build-time)
+# Lint and build time only, with globs that we or the build tool write; nothing ships to the site. There is no patched
 # release (none since 3.0.3). NOTE: ignoreGhsas applies to every path, so a future runtime dependency
 # on braces would also be ignored until review; tests/integration/audit-exceptions.test.ts fails if braces
 # appears on any route other than the reviewed ones. The audit level stays "high"; remove this entry when fixed.
@@ -46,8 +49,10 @@ overrides:
   next>sharp: 0.35.5
   # GHSA-ghv9-86vm-4v8m (critical, 3 Dec 2026 audit): eslint > cross-spawn, dev only, Windows batch-file injection.
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
-  # GHSA-37g9-w4hg-h9qr (high, 3 Dec 2026 audit): storybook > ws, dev only.
-  ws@>=8.0.0 <8.23.0: 8.23.0
+  # GHSA-37g9-w4hg-h9qr (3 Dec 2026 audit) and four more (31 Dec 2026 audit), all high: storybook > ws, dev only.
+  ws@>=8.0.0 <8.23.4: 8.23.4
+  # GHSA-2xrw-5p2q-h55j (high, 31 Dec 2026 audit): openapi-typescript > @redocly/openapi-core > js-yaml, dev only.
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
   # GHSA-p4f5-76q4-ffq7 (critical, 26 Dec 2026 audit): vitest > vite, test and build time only.
   vite@>=8.0.0 <8.3.7: 8.3.7
   # GHSA-wp8c-jm64-5g84 (high, 26 Dec 2026 audit): vitest > jsdom > parse5, test time only.
