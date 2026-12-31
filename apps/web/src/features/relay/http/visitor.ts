@@ -8,7 +8,7 @@ import {
   uuid,
 } from "@vitalos/relay-core";
 import type { ChatEvent, RequestMeta } from "@vitalos/relay-core";
-import { clientIpFromHeaders } from "@vitalos/security/rate-limit";
+import { clientIpFromHeaders, onCloudflare } from "@vitalos/security/rate-limit";
 import { z } from "zod";
 import type { Relay } from "../composition";
 import { bearer, errorResponse, fromError, json, NO_STORE, parseBody } from "./common";
@@ -60,7 +60,7 @@ function meta(request: Request): RequestMeta {
   return {
     ip: clientIpFromHeaders(request.headers),
     userAgent: request.headers.get("user-agent"),
-    country: request.headers.get("x-vercel-ip-country"),
+    country: request.headers.get(onCloudflare() ? "cf-ipcountry" : "x-vercel-ip-country"),
   };
 }
 

@@ -31,6 +31,22 @@ describe("clientIpFromHeaders", () => {
     expect(clientIpFromHeaders(h({ "x-forwarded-for": "junk, 203.0.113.3" }))).toBeUndefined();
     expect(clientIpFromHeaders(h({}))).toBeUndefined();
   });
+
+  it("believes only Cloudflare's own header on Cloudflare, and never believes it elsewhere", () => {
+    const context = Symbol.for("__cloudflare-context__");
+    const globals = globalThis as Record<symbol, unknown>;
+    const sent = { "x-vercel-forwarded-for": "203.0.113.9", "x-real-ip": "203.0.113.9" };
+    expect(clientIpFromHeaders(h({ "cf-connecting-ip": "203.0.113.9" }))).toBeUndefined();
+    globals[context] = {};
+    try {
+      expect(clientIpFromHeaders(h({ ...sent, "cf-connecting-ip": "203.0.113.1" }))).toBe(
+        "203.0.113.1",
+      );
+      expect(clientIpFromHeaders(h(sent))).toBeUndefined();
+    } finally {
+      delete globals[context];
+    }
+  });
 });
 
 const salt = "fixture-salt-0123456789";

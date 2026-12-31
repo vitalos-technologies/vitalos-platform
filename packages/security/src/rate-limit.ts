@@ -53,18 +53,27 @@ export function clientIpFromForwardedFor(value: string | null | undefined): stri
 }
 
 /**
- * Best-effort client address from request headers, in order of trust:
- * `x-vercel-forwarded-for` (set by Vercel's edge, not client-controllable), `x-real-ip`, then the
+ * Whether this request runs on Cloudflare Workers (ADR-057): OpenNext publishes the request's context
+ * under this symbol, and no other host does.
+ */
+export const onCloudflare = (): boolean =>
+  (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] !== undefined;
+
+/**
+ * Best-effort client address from request headers. On Cloudflare Workers it is `cf-connecting-ip` and
+ * nothing else: Cloudflare's edge sets it, while the headers below arrive as the caller sent them.
+ * Elsewhere, in order of trust: `x-vercel-forwarded-for` (set by Vercel's edge, not client-controllable), `x-real-ip`, then the
  * first hop of `x-forwarded-for`. A malformed candidate is skipped, not fatal: the next header is
  * tried. Returns undefined when none is usable.
  *
- * DEPLOYMENT ASSUMPTION: the app runs behind Vercel, which overwrites these headers at the edge.
- * Anywhere else (no trusted proxy) they are client-controlled, so a limiter keyed on this value
+ * DEPLOYMENT ASSUMPTION: the app runs on Cloudflare Workers, or behind Vercel, which overwrites its headers
+ * at the edge. Anywhere else (no trusted proxy) they are client-controlled, so a limiter keyed on this value
  * can be evaded by spoofing. The global limiter, Turnstile and the idempotency key still apply.
  */
 export function clientIpFromHeaders(headers: {
   get(name: string): string | null;
 }): string | undefined {
+  if (onCloudflare()) return clientIpFromForwardedFor(headers.get("cf-connecting-ip"));
   return (
     clientIpFromForwardedFor(headers.get("x-vercel-forwarded-for")) ??
     clientIpFromForwardedFor(headers.get("x-real-ip")) ??

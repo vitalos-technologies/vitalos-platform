@@ -1,0 +1,46 @@
+name: Website publish
+# Publishes the website to Cloudflare Workers (ADR-057): after a merge to main that touches it, or by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/website-publish.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: website-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      # The same public settings as in apps/web/wrangler.jsonc: the pages are built with them.
+      VITALOS_DEPLOY_ENV: production
+      NEXT_PUBLIC_SITE_URL: https://vitalos.co.uk
+      VITALOS_CONTENT_SOURCE: repo
+      VITALOS_ENQUIRY_BACKEND: disabled
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with: { run_install: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vitalos/web build:cloudflare
+      - name: Publish
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          pnpm exec opennextjs-cloudflare populateCache remote
+          pnpm exec wrangler deploy --message "$GITHUB_SHA"

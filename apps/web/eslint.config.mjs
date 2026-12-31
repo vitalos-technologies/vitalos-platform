@@ -1,2 +1,3 @@
 import config from "@vitalos/eslint-config/next";
-export default config;
+
+export default [{ ignores: [".open-next/**", ".wrangler/**"] }, ...config];

@@ -19,11 +19,15 @@ export const ogSize = { width: 1200, height: 630 } as const;
 export const ogContentType = "image/png";
 
 // Literal paths from the app root (the Next.js pattern), so the bundler traces exactly these files.
-const assets = Promise.all([
-  readFile(join(process.cwd(), "src/features/seo/og/assets/manrope-800.ttf")),
-  readFile(join(process.cwd(), "src/features/seo/og/assets/jetbrains-mono-500.ttf")),
-  readFile(join(process.cwd(), "public/brand/vitalos-symbol-512.png"), "base64"),
-]);
+// Read on the first image, not when the module loads: a Worker has no such files (ADR-057), and the
+// images it serves were built before.
+const readAssets = () =>
+  Promise.all([
+    readFile(join(process.cwd(), "src/features/seo/og/assets/manrope-800.ttf")),
+    readFile(join(process.cwd(), "src/features/seo/og/assets/jetbrains-mono-500.ttf")),
+    readFile(join(process.cwd(), "public/brand/vitalos-symbol-512.png"), "base64"),
+  ]);
+let assets: ReturnType<typeof readAssets> | undefined;
 
 export interface OgImageInput {
   /** Small mono line above the title, for example the template ("Practice") or category. */
@@ -42,7 +46,7 @@ const titleSize = (title: string) =>
   title.length > 60 ? 56 : title.length > 36 ? 64 : title.length > 22 ? 76 : 84;
 
 export async function renderOgImage({ eyebrow, title }: OgImageInput): Promise<ImageResponse> {
-  const [manrope, mono, symbol] = await assets;
+  const [manrope, mono, symbol] = await (assets ??= readAssets());
   const { text, stop } = splitTitle(title);
   // The image renderer lays out every element as a flex item, so each word is its own item and
   // the full stop stays attached to the last word instead of floating at the end of the line.
