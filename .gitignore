@@ -1,6 +1,9 @@
 node_modules/
 .turbo/
 .next/
+.open-next/
+.wrangler/
+.dev.vars
 dist/
 coverage/
 storybook-static/
