@@ -41,6 +41,12 @@ jobs:
         working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        # The key may edit Workers but not list the user's memberships, which is how wrangler looks the
+        # account up. The key reaches one account, so its id is read here.
         run: |
+          CLOUDFLARE_ACCOUNT_ID=$(curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            https://api.cloudflare.com/client/v4/accounts |
+            node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8")).result; if (r.length !== 1) throw new Error(`the key reaches ${r.length} accounts, expected one`); console.log(r[0].id)')
+          export CLOUDFLARE_ACCOUNT_ID
           pnpm exec opennextjs-cloudflare populateCache remote
           pnpm exec wrangler deploy --message "$GITHUB_SHA"
