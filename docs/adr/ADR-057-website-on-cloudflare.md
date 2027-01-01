@@ -11,6 +11,7 @@ On 31 December 2026 the website reached the monthly computing limit of its Verce
 
 - The website is the Worker `vitalos-web`: the same Next.js app, built with OpenNext (`pnpm --filter @vitalos/web build:cloudflare`, `apps/web/wrangler.jsonc`). It still builds for a Node.js host, so going back needs no code.
 - `website-publish.yml` publishes it after a merge to `main`, in the `production` environment.
+- The website has one address. `apps/web/worker.ts` sends `http://` and `www.vitalos.co.uk` to `https://vitalos.co.uk` and keeps browsers to https, as Vercel did by itself.
 - Pages built ahead of time are served as files by Cloudflare and use no computing. Each request has a ceiling on computing time.
 - On Cloudflare the visitor's address is `cf-connecting-ip` and the country `cf-ipcountry`, and no other header is believed (`packages/security/src/rate-limit.ts`).
 
