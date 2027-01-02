@@ -10,17 +10,35 @@
   // A ceiling on computing per request, against a runaway bill.
   "limits": { "cpu_ms": 10000 },
   "observability": { "enabled": true },
+  // The daily jobs (cloudflare/daily-jobs.ts). Times are UTC.
+  "triggers": { "crons": ["30 3 * * *"] },
+  // Set on the Worker itself. A publish is refused while one is missing, because the pages would break.
+  "secrets": {
+    "required": [
+      "SUPABASE_URL",
+      "SUPABASE_SECRET_KEY",
+      "TURNSTILE_SECRET_KEY",
+      "ENQUIRY_IP_HASH_SALT",
+      "RESEND_API_KEY",
+      "CRON_SECRET",
+    ],
+  },
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
     "VITALOS_DEPLOY_ENV": "production",
     "NEXT_PUBLIC_SITE_URL": "https://vitalos.co.uk",
     "VITALOS_CONTENT_SOURCE": "repo",
-    "VITALOS_ENQUIRY_BACKEND": "disabled",
+    // The contact form (ADR-019): stored in Supabase, checked by Turnstile, sent on by email.
+    "VITALOS_ENQUIRY_BACKEND": "supabase",
+    "ENQUIRY_PRIVACY_NOTICE_VERSION": "2026-10-analytics",
+    "EMAIL_PROVIDER": "resend",
+    "EMAIL_FROM": "Vitalos <support@vitalos.co.uk>",
+    "ENQUIRY_NOTIFICATION_TO": "support@vitalos.co.uk",
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAFTpXRU8JqeSUyDB",
     // The Askbridge chat (ADR-045). A site key is public: it is in every page.
     "ASKBRIDGE_SITE_KEY": "pk_afc76d1c9ec846f0ad933083a268da18",
-    // The form on /pay: it posts to the Super Admin, which checks it. Both are in the page, so public.
+    // The form on /pay: it posts to the Super Admin, which checks it. The address is in the page, so public.
     "PAY_CHECKOUT_ORIGIN": "https://admin.vitalos.co.uk",
-    "PAY_TURNSTILE_SITE_KEY": "0x4AAAAAAFTpXRU8JqeSUyDB",
   },
 }

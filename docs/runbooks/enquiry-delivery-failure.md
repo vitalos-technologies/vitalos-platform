@@ -4,11 +4,9 @@ Use when an enquiry was accepted (the visitor saw a reference such as `VIT-1A2B3
 
 Principles: the database is the record, email is only a notification. Never ask the prospect to resubmit because a notification failed. Never paste enquiry content (name, email, goal) into tickets, chat or logs; read it only as an authorised owner and notify by an approved channel. Do not run these steps against production without owner authorisation.
 
-## Current state (10 Oct 2026)
+## Current state (2 Jan 2027)
 
-Email adapters for Postmark and Resend exist (ADR-019 status note), but no provider is approved, no key or sender is configured, and the daily Vercel Cron (`apps/web/vercel.json`) needs `CRON_SECRET` set in the project. Production therefore runs with `EMAIL_PROVIDER=none` and `ENQUIRY_NOTIFICATION_TO` unset: the dispatch endpoint answers 503 `notifications-not-configured` and outbox rows stay `pending`. Until the owner approves a provider and sets its variables, this runbook is the normal way to find new enquiries: inspect the outbox (step 2) and notify the owner manually (step 6). The first production go-live must not happen without a decision on this (owner decisions 16 and 19).
-
-Once a provider is selected: set `EMAIL_PROVIDER` (`postmark` or `resend`), `EMAIL_FROM` (a sender verified at the provider), `EMAIL_PROVIDER_API_KEY` (server-only; provider store only) and `ENQUIRY_NOTIFICATION_TO`. Production refuses `EMAIL_PROVIDER=none` once `ENQUIRY_NOTIFICATION_TO` is set, and refuses `console`. Missing values make the app fail validation at start-up; if the adapter still cannot be built, `notifier.misconfigured` is logged with the variable name only.
+Enquiries are stored in Supabase and emailed through Resend, at once after each one. The daily timer of the website's Worker sends what did not go out (ADR-057; `docs/operations/deployment.md`, Daily jobs). If the email service is not configured, the dispatch endpoint answers 503 `notifications-not-configured`, the timer's run shows as failed and the outbox rows stay `pending`: inspect the outbox (step 2) and notify the owner manually (step 6).
 
 ## 1. Confirm the enquiry is stored
 
@@ -101,7 +99,7 @@ Enquiries are deleted 24 months after receipt (owner decision, 11 October 2026; 
 update public.enquiries set retention_until = now() + interval '24 months' where id = '<enquiry id>';
 ```
 
-To check what is due without deleting anything: `select count(*) from public.enquiries where retention_until < now();`. If that count stays above zero after a day, check Settings, Cron Jobs for the purge job, `CRON_SECRET`, and that migration `20261011110000_enquiry_retention.sql` is applied (the route answers 503 without it).
+To check what is due without deleting anything: `select count(*) from public.enquiries where retention_until < now();`. If that count stays above zero after a day, check the Worker's Trigger Events for a failed run, `CRON_SECRET`, and that migration `20261011110000_enquiry_retention.sql` is applied (the route answers 503 without it).
 
 ## 7. After the incident
 

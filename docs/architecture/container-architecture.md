@@ -83,7 +83,7 @@ Notes:
 flowchart LR
   Web["apps/web"] --> PG[(Supabase production)]
   PG --> Outbox["notification_outbox"]
-  Scheduler["Scheduler<br/>(Vercel Cron, pending approval)"] --> Dispatch["/api/internal/outbox/dispatch"]
+  Scheduler["Scheduler<br/>(Cloudflare, daily)"] --> Dispatch["/api/internal/outbox/dispatch"]
   Dispatch --> Outbox
   Dispatch --> Notifier["Email Notifier adapter"] --> Provider["Approved email provider"]
   Web -.-> Monitoring["Error and analytics providers<br/>(owner decisions)"]

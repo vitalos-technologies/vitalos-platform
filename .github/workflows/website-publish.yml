@@ -25,10 +25,13 @@ jobs:
       VITALOS_DEPLOY_ENV: production
       NEXT_PUBLIC_SITE_URL: https://vitalos.co.uk
       VITALOS_CONTENT_SOURCE: repo
+      # Only the running Worker stores enquiries. The build needs to know that Turnstile is on, for the security
+      # policy, and the settings check wants both of its keys; the real secret is on the Worker alone.
       VITALOS_ENQUIRY_BACKEND: disabled
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAAAAAFTpXRU8JqeSUyDB"
+      TURNSTILE_SECRET_KEY: only-for-the-build
       ASKBRIDGE_SITE_KEY: pk_afc76d1c9ec846f0ad933083a268da18
       PAY_CHECKOUT_ORIGIN: https://admin.vitalos.co.uk
-      PAY_TURNSTILE_SITE_KEY: "0x4AAAAAAFTpXRU8JqeSUyDB"
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:

@@ -17,8 +17,10 @@ On 31 December 2026 the website reached the monthly computing limit of its Verce
 
 ## Two stages
 
-1. **The website.** Every page whose content lives in the repository. Enquiries are `disabled`, so the contact page shows the email address; Insights, Careers and Relay are closed, as they are whenever they are not configured. The Askbridge chat (ADR-045) is on: its site key is public and sits with the other settings. The form on `/pay` is on too: it posts to the Super Admin (`PAY_CHECKOUT_ORIGIN`), and its security check's site key (`PAY_TURNSTILE_SITE_KEY`) is public. This needs no secret.
-2. **What needs secrets.** The owner enters them on the Worker, because Vercel does not return a sensitive value. Then: enquiries through Supabase; Insights and Careers, with a shared cache that can be expired by tag (R2 and a Durable Object, since a Worker keeps nothing between requests); the daily jobs as Cron Triggers. The content timer then runs inside this Worker and wakes the app only when something is due.
+1. **The website.** Every page whose content lives in the repository, the Askbridge chat (ADR-045) and the form on `/pay`, which posts to the Super Admin (`PAY_CHECKOUT_ORIGIN`). This needs no secret.
+2. **What needs secrets.** They are set on the Worker, because Vercel does not return a sensitive value.
+   - **Enquiries:** stored in Supabase, with one daily timer that sends unsent emails and deletes expired enquiries (`apps/web/cloudflare/daily-jobs.ts`).
+   - **Still to come:** Insights and Careers, with a shared cache that can be expired by tag (R2 and a Durable Object, since a Worker keeps nothing between requests). The content timer then runs inside this Worker and wakes the app only when something is due. Until then both sections are closed, as they are whenever they are not configured, and so is Relay.
 
 ## Consequences
 
