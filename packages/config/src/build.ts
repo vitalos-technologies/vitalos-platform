@@ -18,6 +18,10 @@ export interface BuildEnv {
   careersUploadOrigin: string | undefined;
   /** The Super Admin's origin (not secret): the CV upload fallback when no upload host is set. */
   contentApiOrigin: string | undefined;
+  /** Where the payment form on /pay posts (the Super Admin, not secret), or undefined: no form. */
+  payCheckoutOrigin: string | undefined;
+  /** Public Turnstile site key of the payment form, or undefined. */
+  payTurnstileSiteKey: string | undefined;
   /** Relay is on: the launcher renders and its API routes answer. */
   relayEnabled: boolean;
   /** Realtime WebSocket origin (ws/wss) for CSP connect-src, when Relay realtime is configured. */
@@ -44,6 +48,8 @@ export function readBuildEnv(source: EnvSource = process.env): BuildEnv {
     contentMediaOrigin: env.content.mediaOrigin,
     careersUploadOrigin: env.content.uploadOrigin,
     contentApiOrigin: env.content.apiBaseUrl,
+    payCheckoutOrigin: env.pay.checkoutOrigin,
+    payTurnstileSiteKey: env.pay.turnstileSiteKey,
     relayEnabled: features.relay,
     relayRealtimeOrigin:
       features.relay && env.relay.realtimePublicKey && env.supabase.url

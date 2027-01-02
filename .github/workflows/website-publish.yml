@@ -27,6 +27,8 @@ jobs:
       VITALOS_CONTENT_SOURCE: repo
       VITALOS_ENQUIRY_BACKEND: disabled
       ASKBRIDGE_SITE_KEY: pk_afc76d1c9ec846f0ad933083a268da18
+      PAY_CHECKOUT_ORIGIN: https://admin.vitalos.co.uk
+      PAY_TURNSTILE_SITE_KEY: "0x4AAAAAAFTpXRU8JqeSUyDB"
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:

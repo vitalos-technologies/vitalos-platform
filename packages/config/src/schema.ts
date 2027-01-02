@@ -150,6 +150,10 @@ const rawSchema = z.object({
   CONTENT_API_BASE_URL: originUrl.optional(),
   CONTENT_READ_KEY_ID: z.string().regex(keyIdPattern, "must match [a-z0-9-]{1,32}").optional(),
   CONTENT_READ_SECRET: z.string().min(MIN_SECRET_LENGTH).optional(),
+  // The payment form on /pay (AID-018): the Super Admin origin it posts to, and the public Turnstile site
+  // key the Super Admin checks. Unset: CONTENT_API_BASE_URL and NEXT_PUBLIC_TURNSTILE_SITE_KEY.
+  PAY_CHECKOUT_ORIGIN: originUrl.optional(),
+  PAY_TURNSTILE_SITE_KEY: z.string().min(10).optional(),
   // Guided-brief assist endpoint origin (server-only). Unset: falls back to CONTENT_API_BASE_URL.
   BRIEF_ASSIST_BASE_URL: originUrl.optional(),
   CAREERS_SUBMIT_KEY_ID: z.string().regex(keyIdPattern, "must match [a-z0-9-]{1,32}").optional(),
@@ -262,6 +266,8 @@ export interface Env {
     bingSiteVerification: string | undefined;
   };
   relay: RelayEnv;
+  /** The payment form on /pay (AID-018). Neither value is secret; the Super Admin does the checking. */
+  pay: { checkoutOrigin: string | undefined; turnstileSiteKey: string | undefined };
   /** Askbridge widget (ADR-045). `siteKey` is public by design; `origin` is always https. */
   askbridge: { siteKey: string | undefined; origin: string };
 }
@@ -456,6 +462,10 @@ function resolve(raw: Raw): { env: Env; siteUrlMissing: boolean } {
         bingSiteVerification: raw.BING_SITE_VERIFICATION,
       },
       relay: resolveRelay(raw, deployEnv, siteUrl ?? LOCAL_SITE_URL, supabaseConfigured),
+      pay: {
+        checkoutOrigin: raw.PAY_CHECKOUT_ORIGIN ?? raw.CONTENT_API_BASE_URL,
+        turnstileSiteKey: raw.PAY_TURNSTILE_SITE_KEY ?? raw.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+      },
       askbridge: {
         siteKey: raw.ASKBRIDGE_SITE_KEY,
         origin: raw.ASKBRIDGE_ORIGIN ?? DEFAULT_ASKBRIDGE_ORIGIN,
@@ -675,7 +685,11 @@ function crossFieldIssues(env: Env, raw: Raw, siteUrlMissing: boolean): EnvIssue
       add("CONTENT_API_BASE_URL", "must be an https origin in production");
     }
   }
+  if (production && raw.PAY_TURNSTILE_SITE_KEY && isCloudflareTestKey(raw.PAY_TURNSTILE_SITE_KEY)) {
+    add("PAY_TURNSTILE_SITE_KEY", "is a Cloudflare test site key");
+  }
   for (const [name, value] of [
+    ["PAY_CHECKOUT_ORIGIN", raw.PAY_CHECKOUT_ORIGIN],
     ["CONTENT_MEDIA_HOST", env.content.mediaOrigin],
     ["CAREERS_UPLOAD_HOST", env.content.uploadOrigin],
   ] as const) {
