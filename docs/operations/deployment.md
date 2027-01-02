@@ -29,7 +29,7 @@ Public variables are inlined at build time (`NEXT_PUBLIC_*`); changing one needs
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`        | test keys allowed                   | test keys allowed                                               | **Required as a pair** with `supabase`; Cloudflare test keys are rejected                                                                                                                                                                                                                                             |
 | `ENQUIRY_IP_HASH_SALT` (16+ chars)                              | required for `supabase`             | required for `supabase`                                         | **Required** with `supabase`                                                                                                                                                                                                                                                                                          |
 | `ENQUIRY_PRIVACY_NOTICE_VERSION`                                | optional                            | optional                                                        | **Required** with `supabase`; exactly the version of the published privacy notice                                                                                                                                                                                                                                     |
-| `OUTBOX_DISPATCH_SECRET` (32+ chars), `CRON_SECRET` (32+ chars) | for manual dispatch                 | for dispatch testing                                            | the dispatch endpoint accepts either as its bearer (503 when neither is set; not enforced by the schema). Vercel sends `CRON_SECRET` from `apps/web/vercel.json` (see Outbox scheduler below)                                                                                                                         |
+| `OUTBOX_DISPATCH_SECRET` (32+ chars), `CRON_SECRET` (32+ chars) | for manual dispatch                 | for dispatch testing                                            | the dispatch endpoint accepts either as its bearer (503 when neither is set; not enforced by the schema). The Worker's daily timer sends `CRON_SECRET` (see Daily jobs below)                                                                                                                                         |
 | `EMAIL_PROVIDER`                                                | `none` or `console`                 | `none`, `console`, `postmark` or `resend` (non-production keys) | `none` until the owner approves a provider, then `postmark` or `resend`; `console` is **rejected**; `none` is **rejected** once `ENQUIRY_NOTIFICATION_TO` is set                                                                                                                                                      |
 | `EMAIL_PROVIDER_API_KEY` (server-only), `EMAIL_FROM`            | unused                              | required with `postmark` or `resend`                            | **Required** with `postmark` or `resend`; `EMAIL_FROM` is a provider-verified sender (`addr` or `Name <addr>`); with `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` (server-only) is accepted as a fallback and `EMAIL_PROVIDER_API_KEY` wins if both are set; the key is never logged or bundled (`check:bundle-secrets`) |
 | `ENQUIRY_NOTIFICATION_TO`                                       | unused                              | required with `postmark` or `resend`                            | internal recipient; a valid email; **required** with `postmark` or `resend`; setting it requires a provider other than `none`                                                                                                                                                                                         |
@@ -37,24 +37,22 @@ Public variables are inlined at build time (`NEXT_PUBLIC_*`); changing one needs
 
 **Warning:** setting `ENQUIRY_NOTIFICATION_TO` in production before a provider (`EMAIL_PROVIDER` plus `EMAIL_FROM` and `EMAIL_PROVIDER_API_KEY`) is configured makes configuration validation fail and the deployment refuse to build or start. This is fail-closed by design: a recipient with no provider would otherwise silently never notify.
 
-### Outbox scheduler
+### Daily jobs
 
-`apps/web/vercel.json` also declares a second daily cron, `/api/internal/retention/purge` (`30 3 * * *`, UTC), which deletes enquiries older than 24 months (ADR-019, Retention). It uses the same `CRON_SECRET` or `OUTBOX_DISPATCH_SECRET` bearer and needs no new variable. After the first production deploy, Settings, Cron Jobs should list both jobs. The migration `20261011110000_enquiry_retention.sql` must be applied to the production Supabase project first.
+Cloudflare's clock starts the website's Worker once a day (`triggers` in `apps/web/wrangler.jsonc`, 03:30 UTC; ADR-057). `apps/web/cloudflare/daily-jobs.ts` then calls, one after the other:
 
-`apps/web/vercel.json` declares one Vercel Cron job that calls `/api/internal/outbox/dispatch` once a day (`0 6 * * *`, UTC). The Hobby plan allows one run per day. `after()` after an accepted enquiry remains the immediate dispatch path; the cron is the safety net that drains anything `after()` missed (a crash, a timeout, a provider outage). Set `CRON_SECRET` (32+ characters) in the Vercel project; Vercel then sends `Authorization: Bearer $CRON_SECRET`. The route accepts `CRON_SECRET` or `OUTBOX_DISPATCH_SECRET` (timing-safe comparison), and answers 503 when neither is set. A paid plan can shorten the schedule without code changes beyond `vercel.json`.
+1. `/api/internal/outbox/dispatch`: sends the enquiry emails that did not go out at once. `after()` after an accepted enquiry remains the immediate path; this is the safety net for a crash, a timeout or a provider outage.
+2. `/api/internal/retention/purge`: deletes enquiries older than 24 months (ADR-019, Retention). It needs the migration `20261011110000_enquiry_retention.sql`.
 
-Caveats: Vercel runs crons **only on production deployments** (not previews), and reads `vercel.json` from the project's **Root Directory**, so the Vercel project must have Root Directory set to `apps/web`. To check, open the project in Vercel, Settings, General, Root Directory; after the first production deploy, Settings, Cron Jobs must list `/api/internal/outbox/dispatch` with its schedule. If it is missing, the Root Directory is wrong. The owner approved enabling the cron on 11 October 2026.
+Both want `Authorization: Bearer $CRON_SECRET`, compared in constant time; they also accept `OUTBOX_DISPATCH_SECRET`, and answer 503 when neither is set. One that fails does not stop the other. A failure shows as a failed run of the timer, in Cloudflare under the Worker's Settings, Trigger Events, and in its logs.
 
-### Notification address and sender
+`apps/web/vercel.json` still lists the same jobs for a return to Vercel.
 
-The recommended provider is Resend (`EMAIL_PROVIDER=resend`). Once the owner approves the provider and the SPF and DKIM records for `vitalos.co.uk` are in place, set in the Vercel project (never in source):
+### Enquiry settings on Cloudflare
 
-```
-ENQUIRY_NOTIFICATION_TO=support@vitalos.co.uk
-EMAIL_FROM=Vitalos <support@vitalos.co.uk>
-```
-
-`EMAIL_PROVIDER_API_KEY` is set only in the Vercel project. Setting `ENQUIRY_NOTIFICATION_TO` before the provider is configured fails validation (see the warning above).
+- **Public settings**, the notification address and the sender are in `apps/web/wrangler.jsonc`. Both addresses are the one the website already shows.
+- **Secrets** are set on the Worker itself (Workers & Pages, `vitalos-web`, Settings, Variables and Secrets), never in source. Their names are under `secrets` in `apps/web/wrangler.jsonc`, and a publish is refused while one is missing.
+- **Order matters for two of them.** `TURNSTILE_SECRET_KEY` without `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, or the other way round, fails validation and breaks the pages made per request. Set both in one change.
 
 Other cross-field rules: the site URL must be an http(s) origin (path, query or fragment rejected); `supabase` needs its URL and secret; the two Turnstile keys must be set together.
 
@@ -67,7 +65,7 @@ Do not set production variables until the matching owner inputs exist (the owner
 3. Remote Supabase project; the owner applies the three migrations (`supabase/migrations`) with their own credentials. Agents never run `supabase link` or `push`.
 4. Turnstile production keys; enquiry secrets; privacy notice published and its version set.
 5. An email `Notifier` adapter, provider account and DNS records (SPF, DKIM) approved and in place. Until then enquiries are stored but nobody is notified; see `docs/runbooks/enquiry-delivery-failure.md`.
-6. `CRON_SECRET` set in the Vercel project so the daily cron in `apps/web/vercel.json` can authenticate (see Outbox scheduler and notification address below).
+6. `CRON_SECRET` set on the Worker, so that the daily timer can authenticate (see Daily jobs above).
 7. Canonical host and DNS plan; then `docs/runbooks/production-cutover.md`.
 
 ## Smoke checks after any deployment

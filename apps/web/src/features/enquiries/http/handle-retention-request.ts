@@ -22,7 +22,7 @@ const respond = (
 /**
  * Internal retention purge endpoint (owner decision 2026-10-11: enquiries are deleted 24 months
  * after the last contact). Not a public API: it requires the shared bearer secret and is called by
- * the daily Vercel Cron (`apps/web/vercel.json`). Returns a count only, never enquiry content.
+ * the daily timer (`apps/web/cloudflare/daily-jobs.ts`). Returns a count only, never enquiry content.
  */
 export async function handleRetentionRequest(
   request: Request,

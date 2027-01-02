@@ -6,7 +6,7 @@ export interface DispatchRequestDeps {
   service: EnquiryService;
   /**
    * Accepted bearer secrets: `OUTBOX_DISPATCH_SECRET` (manual and local runs) and `CRON_SECRET`
-   * (Vercel Cron). Unset entries are ignored; none set means the endpoint is not configured.
+   * (the daily timer). Unset entries are ignored; none set means the endpoint is not configured.
    */
   secrets: readonly (string | undefined)[];
 }
@@ -32,7 +32,7 @@ export function bearerMatches(header: string | null, secret: string): boolean {
 
 /**
  * Internal outbox dispatch endpoint. Not a public API: it requires the shared bearer secret and
- * is intended for the daily Vercel Cron safety net (`apps/web/vercel.json`; `after()` stays the
+ * is intended for the daily safety net (`apps/web/cloudflare/daily-jobs.ts`; `after()` stays the
  * immediate path) or `tooling/scripts/dispatch-outbox-local.mjs`. Returns counts only, never enquiry content.
  */
 export async function handleDispatchRequest(
