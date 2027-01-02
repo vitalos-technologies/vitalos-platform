@@ -26,6 +26,7 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://vitalos.co.uk
       VITALOS_CONTENT_SOURCE: repo
       VITALOS_ENQUIRY_BACKEND: disabled
+      ASKBRIDGE_SITE_KEY: pk_afc76d1c9ec846f0ad933083a268da18
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:
