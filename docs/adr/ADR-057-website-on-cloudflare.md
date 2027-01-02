@@ -17,7 +17,7 @@ On 31 December 2026 the website reached the monthly computing limit of its Verce
 
 ## Two stages
 
-1. **The website.** Every page whose content lives in the repository. Enquiries are `disabled`, so the contact page shows the email address; Insights, Careers and Relay are closed, as they are whenever they are not configured. This needs no secret.
+1. **The website.** Every page whose content lives in the repository. Enquiries are `disabled`, so the contact page shows the email address; Insights, Careers and Relay are closed, as they are whenever they are not configured. The Askbridge chat (ADR-045) is on: its site key is public and sits with the other settings. This needs no secret.
 2. **What needs secrets.** The owner enters them on the Worker, because Vercel does not return a sensitive value. Then: enquiries through Supabase; Insights and Careers, with a shared cache that can be expired by tag (R2 and a Durable Object, since a Worker keeps nothing between requests); the daily jobs as Cron Triggers. The content timer then runs inside this Worker and wakes the app only when something is due.
 
 ## Consequences

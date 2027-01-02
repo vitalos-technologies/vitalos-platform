@@ -17,5 +17,7 @@
     "NEXT_PUBLIC_SITE_URL": "https://vitalos.co.uk",
     "VITALOS_CONTENT_SOURCE": "repo",
     "VITALOS_ENQUIRY_BACKEND": "disabled",
+    // The Askbridge chat (ADR-045). A site key is public: it is in every page.
+    "ASKBRIDGE_SITE_KEY": "pk_afc76d1c9ec846f0ad933083a268da18",
   },
 }
