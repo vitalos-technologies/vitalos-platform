@@ -12,6 +12,8 @@ const baseEnv: BuildEnv = {
   contentMediaOrigin: undefined,
   careersUploadOrigin: undefined,
   contentApiOrigin: undefined,
+  payCheckoutOrigin: undefined,
+  payTurnstileSiteKey: undefined,
   relayEnabled: false,
   relayRealtimeOrigin: undefined,
   askbridge: undefined,
@@ -32,7 +34,11 @@ describe("getSecurityHeaders", () => {
     const off = getSecurityHeaders(baseEnv, { isDev: false });
     expect(off.find((rule) => rule.source === "/pay")).toBeUndefined();
     const on = getSecurityHeaders(
-      { ...baseEnv, contentApiOrigin: "https://admin.example.invalid" },
+      {
+        ...baseEnv,
+        payCheckoutOrigin: "https://admin.example.invalid",
+        payTurnstileSiteKey: "0x4AAAAAAAfixturesitekey",
+      },
       { isDev: false },
     );
     expect(on[0]!.headers.find((h) => h.key === "Content-Security-Policy")?.value).toContain(
@@ -43,6 +49,11 @@ describe("getSecurityHeaders", () => {
     expect(pay?.headers[0]).toMatchObject({ key: "Content-Security-Policy" });
     expect(pay?.headers[0]?.value).toContain(
       "form-action 'self' https://admin.example.invalid https://checkout.stripe.com;",
+    );
+    // The form's security check may load on /pay, and nowhere else.
+    expect(pay?.headers[0]?.value).toContain("frame-src https://challenges.cloudflare.com;");
+    expect(on[0]!.headers.find((h) => h.key === "Content-Security-Policy")?.value).toContain(
+      "frame-src 'none';",
     );
   });
 

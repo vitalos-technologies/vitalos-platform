@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { routes } from "@vitalos/cms";
-import { getEnv, getFeatures } from "@vitalos/config";
 import { readBuildEnv } from "@vitalos/config/build";
 import {
   Button,
@@ -13,7 +12,6 @@ import {
   TextInput,
 } from "@vitalos/ui";
 import { TurnstileWidget } from "../../../src/components/contact/TurnstileWidget";
-import { payCheckoutOrigin } from "../../../src/config/security-headers";
 import {
   parsePayParams,
   payCheckoutUrl,
@@ -45,8 +43,7 @@ export default async function PayPage({
     (await getContentSource()).getSiteChrome(),
   ]);
   const params = parsePayParams(query);
-  const origin = payCheckoutOrigin(readBuildEnv());
-  const turnstileSiteKey = getFeatures().turnstile ? getEnv().turnstile.siteKey : undefined;
+  const { payCheckoutOrigin: origin, payTurnstileSiteKey: turnstileSiteKey } = readBuildEnv();
   const contactEmail = chrome.settings.contactEmail;
   const error = params.error ? payErrorMessages[params.error] : undefined;
 

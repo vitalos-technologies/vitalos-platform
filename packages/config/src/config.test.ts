@@ -551,12 +551,45 @@ describe("entries", () => {
       "deployEnv",
       "enableHsts",
       "indexable",
+      "payCheckoutOrigin",
+      "payTurnstileSiteKey",
       "relayEnabled",
       "relayRealtimeOrigin",
       "siteUrl",
       "siteVerification",
       "turnstileEnabled",
     ]);
+  });
+
+  it("takes the payment form's address and site key on their own, without the admin's read key", () => {
+    const pay = {
+      PAY_CHECKOUT_ORIGIN: "https://admin.example.invalid/",
+      PAY_TURNSTILE_SITE_KEY: "0x4AAAAAAAfixturesitekey",
+    };
+    const build = readBuildEnv({ ...production, ...pay });
+    expect(build.payCheckoutOrigin).toBe("https://admin.example.invalid");
+    expect(build.payTurnstileSiteKey).toBe("0x4AAAAAAAfixturesitekey");
+    expect(build.turnstileEnabled).toBe(false);
+    expect(build.contentApiOrigin).toBeUndefined();
+    expect(
+      issuePaths({
+        ...production,
+        PAY_CHECKOUT_ORIGIN: "http://admin.example.invalid",
+        PAY_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+      }).sort(),
+    ).toEqual(["PAY_CHECKOUT_ORIGIN", "PAY_TURNSTILE_SITE_KEY"]);
+  });
+
+  it("falls back to the admin and the website's own site key for the payment form", () => {
+    const build = readBuildEnv({
+      CONTENT_API_BASE_URL: "https://admin.example.invalid",
+      CONTENT_READ_KEY_ID: "web-read",
+      CONTENT_READ_SECRET: "r".repeat(32),
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAAAAAAfixturesitekey",
+      TURNSTILE_SECRET_KEY: "0x4AAAAAAAfixturesecretkey",
+    });
+    expect(build.payCheckoutOrigin).toBe("https://admin.example.invalid");
+    expect(build.payTurnstileSiteKey).toBe("0x4AAAAAAAfixturesitekey");
   });
 
   it("build entry carries the public search verification tokens and nothing else from search", () => {
